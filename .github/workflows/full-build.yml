@@ -44,7 +44,6 @@ jobs:
         id: init
         continue-on-error: true
         run: |
-          set -e
           mkdir -p ~/aosp
           cd ~/aosp
           repo init -u https://android.googlesource.com/platform/manifest -b android-8.1.0_r1 --depth=1
@@ -54,10 +53,24 @@ jobs:
         id: sync
         continue-on-error: true
         run: |
-          set -e
           cd ~/aosp
-          repo sync -c -j4 --no-tags --no-clone-bundle --force-sync --fail-fast
-          echo "sync_exit=$?" >> $GITHUB_OUTPUT
+          echo "=== DISK BEFORE SYNC ==="; df -h
+          set +e
+          repo sync -c -j4 --no-tags --no-clone-bundle --force-sync --fail-fast > ~/sync.log 2>&1
+          rc=$?
+          echo "sync_exit=$rc" >> $GITHUB_OUTPUT
+          echo "=== SYNC EXIT: $rc ==="
+          echo "=== DISK AFTER SYNC ==="; df -h
+          echo "=== SYNC TAIL (last 80 lines) ==="
+          tail -n 80 ~/sync.log
+
+      - name: Upload sync log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sync-log
+          path: ~/sync.log
+          if-no-files-found: ignore
 
       - name: Check disk after sync
         if: always()
