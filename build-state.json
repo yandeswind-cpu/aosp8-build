@@ -1,0 +1,13 @@
+{
+  "parts": [
+    "build",
+    "bionic",
+    "system/core",
+    "frameworks/base",
+    "frameworks/native",
+    "libcore",
+    "art",
+    "dalvik"
+  ],
+  "completed": []
+}
