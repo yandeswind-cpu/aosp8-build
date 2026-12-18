@@ -50,6 +50,7 @@ jobs:
             rm -rf "$2/.git"
           }
           clone build build
+          clone build/soong build/soong
           clone bionic bionic
           clone system/core system/core
           clone frameworks/base frameworks/base
