@@ -15,6 +15,7 @@
     "system/core",
     "frameworks/base",
     "frameworks/native",
-    "libcore"
+    "libcore",
+    "art"
   ]
 }
