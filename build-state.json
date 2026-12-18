@@ -16,6 +16,7 @@
     "frameworks/base",
     "frameworks/native",
     "libcore",
-    "art"
+    "art",
+    "dalvik"
   ]
 }
