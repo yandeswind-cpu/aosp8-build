@@ -12,6 +12,7 @@
   "completed": [
     "build",
     "bionic",
-    "system/core"
+    "system/core",
+    "frameworks/base"
   ]
 }
