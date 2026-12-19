@@ -157,13 +157,7 @@ jobs:
             [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"
           done
           # glibc 2.35 removed xlocale.h (merged into locale.h); libc++ expects it.
-          cat > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h <<'XLEOF'
-#ifndef _XLOCALE_H
-#define _XLOCALE_H
-#define _GNU_SOURCE
-#include <locale.h>
-#endif
-XLEOF
+          printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
           # also for android target toolchain, point sysroot at bionic? leave empty dir
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/sysroot/usr/include
           # Soong 8.1 does not know the llvm_tblgen module type used by newer clang.
