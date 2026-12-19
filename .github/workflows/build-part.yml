@@ -59,11 +59,11 @@ jobs:
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libncurses.so.5 2>/dev/null || true
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 2>/dev/null || true
           # Wrap system ld so every link (incl. 32-bit) gets --undefined-version and -no-pie.
-          if [ ! -f /usr/bin/ld.real ]; then sudo mv /usr/bin/ld /usr/bin/ld.real; fi
-          printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\necho "LDRAW: $# :: $*" >&2; echo "LDARGS: ${args[*]}" >&2; exec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' | sudo tee /usr/bin/ld >/dev/null
-          # BINARY LD WRAPPER (avoids shell/collect2 race)
+          # Compile binary wrapper FIRST (while /usr/bin/ld still exists for gcc to link).
           printf '%s\n' '#include <stdio.h>' '#include <stdlib.h>' '#include <string.h>' '#include <unistd.h>' 'int main(int argc, char **argv) {' '    int is_rel = 0;' '    for (int i = 1; i < argc; i++) if (strcmp(argv[i],"-r")==0 || strcmp(argv[i],"--relocatable")==0) is_rel = 1;' '    int n = 0;' '    for (int i = 1; i < argc; i++) {' '        if (strcmp(argv[i],"--no-undefined")==0) continue;' '        if (is_rel && (strcmp(argv[i],"-pie")==0 || strcmp(argv[i],"--pie")==0 || strcmp(argv[i],"--eh-frame-hdr")==0)) continue;' '        n++;' '    }' '    char **args = malloc((n+3)*sizeof(char*));' '    int idx = 0;' '    args[idx++] = "/usr/bin/ld.real";' '    args[idx++] = "--no-eh-frame-hdr";' '    for (int i = 1; i < argc; i++) {' '        if (strcmp(argv[i],"--no-undefined")==0) continue;' '        if (is_rel && (strcmp(argv[i],"-pie")==0 || strcmp(argv[i],"--pie")==0 || strcmp(argv[i],"--eh-frame-hdr")==0)) continue;' '        args[idx++] = argv[i];' '    }' '    args[idx] = NULL;' '    execv("/usr/bin/ld.real", args);' '    perror("execv");' '    return 1;' '}' > /tmp/ldwrap.c
-          sudo gcc -O2 -o /usr/bin/ld /tmp/ldwrap.c
+          sudo gcc -O2 -o /tmp/ldwrap /tmp/ldwrap.c
+          if [ ! -f /usr/bin/ld.real ]; then sudo mv /usr/bin/ld /usr/bin/ld.real; fi
+          sudo cp /tmp/ldwrap /usr/bin/ld
           sudo chmod +x /usr/bin/ld
 
       - name: Clone AOSP parts (shallow)
