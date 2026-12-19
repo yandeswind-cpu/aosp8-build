@@ -60,7 +60,7 @@ jobs:
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 2>/dev/null || true
           # Wrap system ld so every link (incl. 32-bit) gets --undefined-version and -no-pie.
           if [ ! -f /usr/bin/ld.real ]; then sudo mv /usr/bin/ld /usr/bin/ld.real; fi
-          printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\nexec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' | sudo tee /usr/bin/ld >/dev/null
+          printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\necho "LDARGS: ${args[*]}" >&2; exec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' | sudo tee /usr/bin/ld >/dev/null
           sudo chmod +x /usr/bin/ld
 
       - name: Clone AOSP parts (shallow)
@@ -128,12 +128,12 @@ jobs:
           ln -sf /usr/bin/strip prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-strip
           for t in objcopy objdump ar as nm ranlib readelf ld gcc g++; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-$t; done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-ld; do
-            rm -f "$L"; printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\nexec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\necho "LDARGS: ${args[*]}" >&2; exec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' > "$L"; chmod +x "$L"
           done
           # 32-bit target linker wrapper (clang invokes i686-linux-android-ld).
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/i686-linux-android-ld prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/ld; do
             mkdir -p "$(dirname "$L")"
-            rm -f "$L"; printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\nexec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\necho "LDARGS: ${args[*]}" >&2; exec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-gcc prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-android-//')" > "$L"; chmod +x "$L"
@@ -149,11 +149,11 @@ jobs:
           for t in ar as gcc g++ ld nm objcopy objdump ranlib strip; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
           # Ubuntu ld defaults to PIE; AOSP uses -Wl,-r which conflicts. Wrap ld with -no-pie.
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld; do
-            rm -f "$L"; printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\nexec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\necho "LDARGS: ${args[*]}" >&2; exec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/ld; do
             mkdir -p "$(dirname "$L")"
-            rm -f "$L"; printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\nexec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/bash\nis_rel=0\nfor a in "$$@"; do [[ "$$a" == "-r" || "$$a" == "--relocatable" ]] && is_rel=1; done\nargs=()\nfor a in "$$@"; do [[ "$$a" == "--no-undefined" ]] && continue; if [[ "$$is_rel" == "1" && ( "$$a" == "-pie" || "$$a" == "--pie" || "$$a" == "--eh-frame-hdr" ) ]]; then continue; fi; args+=("$$a"); done\necho "LDARGS: ${args[*]}" >&2; exec /usr/bin/ld.real --no-eh-frame-hdr "${args[@]}"\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-gcc prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')" > "$L"; chmod +x "$L"
