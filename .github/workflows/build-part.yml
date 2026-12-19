@@ -77,9 +77,9 @@ jobs:
             if [ -d "$2" ]; then echo "already: $2"; return 0; fi
             mkdir -p "$(dirname "$2")"
             if [ -n "${3:-}" ]; then
-              git clone --depth=1 --branch "$3" https://android.googlesource.com/platform/$1 "$2"
+              git clone --depth=1 --branch "$3" https://android.googlesource.com/platform/$1 "$2" >/dev/null 2>&1
             else
-              git clone --depth=1 https://android.googlesource.com/platform/$1 "$2"
+              git clone --depth=1 https://android.googlesource.com/platform/$1 "$2" >/dev/null 2>&1
             fi
             rc=$?
             rm -rf "$2/.git"
@@ -241,7 +241,10 @@ jobs:
           echo "build_exit=$rc" >> $GITHUB_OUTPUT
           echo "logpath=/tmp/${PART//\//_}-build.log" >> $GITHUB_OUTPUT
           echo "=== BUILD EXIT: $rc ==="
-          tail -n 60 "/tmp/${PART//\//_}-build.log"
+          echo "=== ERROR LINES ==="
+          grep -iE 'error|fatal|cannot|undefined|undefined reference|no such' "/tmp/${PART//\//_}-build.log" | tail -40
+          echo "=== TAIL ==="
+          tail -n 30 "/tmp/${PART//\//_}-build.log"
           # collect built artifacts
           find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
           wc -l /tmp/built-files.txt
