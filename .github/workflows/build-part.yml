@@ -74,7 +74,7 @@ jobs:
           mkdir -p aosp
           cd aosp
           clone() { # $1 repo path, $2 dest, $3 optional branch
-            if [ -d "$2" ]; then echo "already: $2"; return 0; fi
+            if [ -d "$2" ]; then return 0; fi
             mkdir -p "$(dirname "$2")"
             if [ -n "${3:-}" ]; then
               git clone --depth=1 --branch "$3" https://android.googlesource.com/platform/$1 "$2" >/dev/null 2>&1
@@ -83,8 +83,7 @@ jobs:
             fi
             rc=$?
             rm -rf "$2/.git"
-            if [ $rc -ne 0 ]; then echo "CLONE FAILED: $1 (rc=$rc)"; exit 1; fi
-            echo "cloned: $2"
+            if [ $rc -ne 0 ]; then exit 1; fi
           }
           clone build build android-8.1.0_r1
           clone build/soong build/soong android-8.1.0_r1
@@ -230,7 +229,7 @@ jobs:
             TARGETS="$PART"
           fi
           source build/envsetup.sh
-          lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
+          lunch aosp_x86_64-eng >/dev/null 2>&1
           mkdir -p out/host/linux-x86/bin
           FC=$(command -v FileCheck || find /usr -name 'FileCheck*' -type f 2>/dev/null | head -1)
           if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
@@ -240,11 +239,8 @@ jobs:
           rc=$?
           echo "build_exit=$rc" >> $GITHUB_OUTPUT
           echo "logpath=/tmp/${PART//\//_}-build.log" >> $GITHUB_OUTPUT
-          echo "=== BUILD EXIT: $rc ==="
-          echo "=== ERROR LINES ==="
-          grep -iE 'error|fatal|cannot|undefined|undefined reference|no such' "/tmp/${PART//\//_}-build.log" | tail -40
-          echo "=== TAIL ==="
-          tail -n 30 "/tmp/${PART//\//_}-build.log"
+          echo "BUILD_EXIT=$rc"
+          grep -iE 'error|fatal|cannot|undefined|undefined reference|no such' "/tmp/${PART//\//_}-build.log" | tail -20
           # collect built artifacts
           find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
           wc -l /tmp/built-files.txt
