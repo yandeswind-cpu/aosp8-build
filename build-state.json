@@ -1,22 +1,15 @@
 {
-  "parts": [
-    "build",
-    "bionic",
-    "system/core",
-    "frameworks/base",
-    "frameworks/native",
-    "libcore",
-    "art",
-    "dalvik"
-  ],
-  "completed": [
-    "build",
-    "bionic",
-    "system/core",
-    "frameworks/base",
-    "frameworks/native",
-    "libcore",
-    "art",
-    "dalvik"
-  ]
+  "tag": "android-8.1.0_r1",
+  "release": "aosp8-parts",
+  "updated": "2026-12-19",
+  "parts": {
+    "bionic": { "status": "success", "run": 50488306720 },
+    "system/core": { "status": "success", "run": 50489288937 },
+    "frameworks/base": { "status": "success", "run": 50490192888 },
+    "frameworks/native": { "status": "success", "run": 50491158242 },
+    "libcore": { "status": "success", "run": 50492114028 },
+    "art": { "status": "success", "run": 50493060091 },
+    "dalvik": { "status": "success", "run": 50494014608 },
+    "build": { "status": "success", "run": 50494940503 }
+  }
 }
