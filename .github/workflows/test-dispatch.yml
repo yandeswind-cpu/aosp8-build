@@ -1,0 +1,15 @@
+name: Test Dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: 'part'
+        required: false
+        default: 'bionic'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello
