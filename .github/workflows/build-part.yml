@@ -104,10 +104,14 @@ jobs:
         run: |
           set +e
           cd aosp
+          export GOROOT="$PWD/prebuilts/go/linux-x86"
+          unset GOPATH
+          # map part name to module path
           MODPATH="$PART"
           case "$PART" in
             "system/core") MODPATH="system/core" ;;
           esac
+          MODNAME=$(echo "$PART" | tr '/' '_' | tr -d '_')  # not used
           source build/envsetup.sh
           lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
           echo "lunch_exit=$?" >> $GITHUB_OUTPUT
