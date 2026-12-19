@@ -54,22 +54,31 @@ jobs:
           set -e
           mkdir -p aosp
           cd aosp
-          clone() { # $1 repo path, $2 dest
-            if [ -d "$2" ]; then return 0; fi
+          clone() { # $1 repo path, $2 dest, $3 optional branch
+            if [ -d "$2" ]; then echo "already: $2"; return 0; fi
             mkdir -p "$(dirname "$2")"
-            git clone --depth=1 --branch android-8.1.0_r1 https://android.googlesource.com/platform/$1 "$2" 2>&1 | tail -2 || true
+            if [ -n "${3:-}" ]; then
+              git clone --depth=1 --branch "$3" https://android.googlesource.com/platform/$1 "$2"
+            else
+              git clone --depth=1 https://android.googlesource.com/platform/$1 "$2"
+            fi
+            rc=$?
             rm -rf "$2/.git"
+            if [ $rc -ne 0 ]; then echo "CLONE FAILED: $1 (rc=$rc)"; exit 1; fi
+            echo "cloned: $2"
           }
-          clone build build
-          clone build/soong build/soong
+          clone build build android-8.1.0_r1
+          clone build/soong build/soong android-8.1.0_r1
           clone prebuilts/go/linux-x86 prebuilts/go/linux-x86
-          clone bionic bionic
-          clone system/core system/core
-          clone frameworks/base frameworks/base
-          clone frameworks/native frameworks/native
-          clone libcore libcore
-          clone art art
-          clone dalvik dalvik
+          test -f build/soong/bootstrap.bash || { echo "MISSING bootstrap.bash"; exit 1; }
+          test -x prebuilts/go/linux-x86/bin/go || { echo "MISSING go binary"; ls prebuilts/go/linux-x86/bin 2>&1; exit 1; }
+          clone bionic bionic android-8.1.0_r1
+          clone system/core system/core android-8.1.0_r1
+          clone frameworks/base frameworks/base android-8.1.0_r1
+          clone frameworks/native frameworks/native android-8.1.0_r1
+          clone libcore libcore android-8.1.0_r1
+          clone art art android-8.1.0_r1
+          clone dalvik dalvik android-8.1.0_r1
           echo '--- sizes ---'
           du -sh .
           df -h
@@ -82,22 +91,18 @@ jobs:
         run: |
           set +e
           cd aosp
-          # map part name to module path
           MODPATH="$PART"
           case "$PART" in
             "system/core") MODPATH="system/core" ;;
           esac
-          MODNAME=$(echo "$PART" | tr '/' '_' | tr -d '_')  # not used
           source build/envsetup.sh
           lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
           echo "lunch_exit=$?" >> $GITHUB_OUTPUT
-          # build the module
           mmm "$MODPATH/" -j2 > "/tmp/${PART//\//_}-build.log" 2>&1
           rc=$?
           echo "build_exit=$rc" >> $GITHUB_OUTPUT
           echo "=== BUILD EXIT: $rc ==="
           tail -n 60 "/tmp/${PART//\//_}-build.log"
-          # collect built artifacts
           find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
           wc -l /tmp/built-files.txt
 
