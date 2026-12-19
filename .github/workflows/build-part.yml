@@ -129,11 +129,13 @@ jobs:
           source build/envsetup.sh
           lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
           echo "lunch_exit=$?" >> $GITHUB_OUTPUT
-          mmm "$MODPATH/" -j2 > "/tmp/${PART//\//_}-build.log" 2>&1
+          # build the module
+          mmm "$MODPATH/" -j2 >> "/tmp/${PART//\//_}-build.log" 2>&1
           rc=$?
           echo "build_exit=$rc" >> $GITHUB_OUTPUT
           echo "=== BUILD EXIT: $rc ==="
           tail -n 60 "/tmp/${PART//\//_}-build.log"
+          # collect built artifacts
           find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
           wc -l /tmp/built-files.txt
 
