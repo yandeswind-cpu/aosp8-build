@@ -1,0 +1,47 @@
+name: Cleanup GitHub Actions machine
+
+on:
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Free space before cleanup
+        run: |
+          echo "FREE_BEFORE_GB=$(df -BG / | awk 'NR==2{print $4}' | tr -d G)" >> $GITHUB_ENV
+          echo "=== BEFORE CLEANUP ==="
+          df -h /
+
+      - name: Aggressive cleanup (keep repo and actions-runner)
+        run: |
+          set +e
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift /opt/microsoft /opt/pipx 2>/dev/null
+          sudo docker system prune -af --volumes 2>/dev/null
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/* 2>/dev/null
+          sudo rm -rf /tmp/* /var/tmp/* 2>/dev/null
+          sudo rm -rf /usr/local/share/boost* 2>/dev/null
+          sudo rm -rf /opt/hostedtoolcache/CodeQL 2>/dev/null
+          sudo rm -rf /usr/local/share/chromium 2>/dev/null
+          sudo rm -rf /usr/local/share/powershell 2>/dev/null
+          sudo rm -rf /opt/az 2>/dev/null
+          echo "cleanup done"
+
+      - name: Free space after cleanup
+        run: |
+          echo "FREE_AFTER_GB=$(df -BG / | awk 'NR==2{print $4}' | tr -d G)" >> $GITHUB_ENV
+          echo "=== AFTER CLEANUP ==="
+          df -h /
+
+      - name: Write summary
+        run: |
+          printf 'Free before cleanup: %s GB\nFree after cleanup: %s GB\n' "$FREE_BEFORE_GB" "$FREE_AFTER_GB" > cleanup-summary.txt
+          cat cleanup-summary.txt
+
+      - name: Upload summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleanup-summary
+          path: cleanup-summary.txt
