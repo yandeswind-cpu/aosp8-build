@@ -104,6 +104,7 @@ jobs:
           rm -f external/clang/Android.bp
           # NDK headers referenced by frameworks/native/vulkan; provide the path so soong parses.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
+          clone prebuilts/gcc/linux-x86 prebuilts/gcc/linux-x86 android-8.1.0_r1
           echo '--- sizes ---'
           du -sh .
           df -h
