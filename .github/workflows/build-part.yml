@@ -69,9 +69,18 @@ jobs:
           }
           clone build build android-8.1.0_r1
           clone build/soong build/soong android-8.1.0_r1
+          clone build/blueprint build/blueprint android-8.1.0_r1
+          clone build/kati build/kati android-8.1.0_r1
           clone prebuilts/go/linux-x86 prebuilts/go/linux-x86
+          clone prebuilts/build-tools prebuilts/build-tools
+          clone prebuilts/jdk/jdk8 prebuilts/jdk/jdk8
+          clone prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86
           test -f build/soong/bootstrap.bash || { echo "MISSING bootstrap.bash"; exit 1; }
           test -x prebuilts/go/linux-x86/bin/go || { echo "MISSING go binary"; ls prebuilts/go/linux-x86/bin 2>&1; exit 1; }
+          # manifest linkfiles / copyfiles for soong at tree root
+          ln -sf build/soong/root.bp Android.bp
+          ln -sf build/soong/bootstrap.bash bootstrap.bash
+          if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
           clone system/core system/core android-8.1.0_r1
           clone frameworks/base frameworks/base android-8.1.0_r1
