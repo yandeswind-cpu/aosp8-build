@@ -102,6 +102,7 @@ jobs:
           clone art art android-8.1.0_r1
           clone dalvik dalvik android-8.1.0_r1
           clone external/clang external/clang android-8.1.0_r1
+          clone external/jemalloc external/jemalloc android-8.1.0_r1
           clone external/libcxx external/libcxx android-8.1.0_r1
           clone external/libcxxabi external/libcxxabi android-8.1.0_r1
           clone external/compiler-rt external/compiler-rt android-8.1.0_r1
