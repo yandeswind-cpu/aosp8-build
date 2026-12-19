@@ -105,8 +105,12 @@ jobs:
           # Soong 8.1 does not know the llvm_tblgen module type used by newer clang.
           # We only need external/clang/lib/Headers as a source tree, not its build.
           rm -f external/clang/Android.bp
-          # NDK headers referenced by frameworks/native/vulkan; provide the path so soong parses.
+          # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
+          # symlink bionic libc headers so dlfcn.h etc. are found
+          if [ -d bionic/libc/include ]; then
+            cp -a bionic/libc/include/. prebuilts/ndk/current/sources/cxx-stl/system/include/ 2>/dev/null || true
+          fi
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin
