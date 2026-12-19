@@ -162,6 +162,7 @@ jobs:
           GD=$(gcc -print-file-name=crtbeginS.o); GDDIR=$(dirname "$GD")
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8
           cp -a "$GDDIR"/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux
           rm -rf prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64
           ln -s /usr/lib/x86_64-linux-gnu prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64
           # glibc 2.35 marks mallinfo() deprecated; LLVM uses it under -Werror.
