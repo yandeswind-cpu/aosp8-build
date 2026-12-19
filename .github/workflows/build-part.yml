@@ -119,6 +119,11 @@ jobs:
           # host toolchain used by compiler-rt (glibc 2.15, gcc 4.8)
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
           for t in ar as gcc g++ ld nm objcopy objdump ranlib strip; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
+          # host toolchain sysroot: point at root so clang finds /usr/include (dlfcn.h etc.)
+          rm -rf prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot
+          ln -sfn / prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot
+          # also for android target toolchain, point sysroot at bionic? leave empty dir
+          mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/sysroot/usr/include
           clone external/libcxx external/libcxx android-8.1.0_r1
           clone external/libcxxabi external/libcxxabi android-8.1.0_r1
           clone external/compiler-rt external/compiler-rt android-8.1.0_r1
