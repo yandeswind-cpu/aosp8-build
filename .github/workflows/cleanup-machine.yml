@@ -31,8 +31,9 @@ jobs:
           sudo rm -rf /var/lib/gems /usr/lib/ruby 2>/dev/null
           # aws cli
           sudo rm -rf /usr/local/aws-cli /usr/local/bin/aws /usr/local/bin/aws_completer 2>/dev/null
-          # nvm + node
-          sudo rm -rf /home/runner/.nvm /opt/hostedtoolcache/node 2>/dev/null
+          # nvm + node (keep java toolcache)
+          sudo rm -rf /home/runner/.nvm 2>/dev/null
+          sudo rm -rf /opt/hostedtoolcache/node /opt/hostedtoolcache/Python /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/go 2>/dev/null
           sudo rm -f /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx 2>/dev/null
           # maven
           sudo rm -rf /usr/share/maven /opt/hostedtoolcache/maven 2>/dev/null
@@ -57,15 +58,12 @@ jobs:
           sudo rm -rf /var/lib/containerd /etc/containerd 2>/dev/null
           # previous deep cleanup targets
           sudo apt-get purge -y google-chrome-stable chromium-browser chromium 2>/dev/null
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift /opt/microsoft /opt/pipx 2>/dev/null
-          sudo rm -rf /usr/lib/jvm/* 2>/dev/null; : # placeholder, re-add java8 below (already removed earlier runs; here host has java)
-          # keep Java 8: restore not possible if purged; instead do not purge java. Re-install guard: skip java removal here.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift 2>/dev/null
+          sudo rm -rf /opt/pipx /usr/local/share/powershell 2>/dev/null
           sudo docker system prune -af --volumes 2>/dev/null
           sudo apt-get clean
           sudo rm -rf /var/lib/apt/lists/* /var/cache/apt/* /tmp/* /var/tmp/* 2>/dev/null
           sudo rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/locale/* 2>/dev/null
-          sudo rm -rf /opt/hostedtoolcache/* 2>/dev/null
-          # restore java8 in hostedtoolcache if present on host? host uses /usr/lib/jvm; leave as is
           echo "deep cleanup v3 done"
 
       - name: Free space after cleanup
