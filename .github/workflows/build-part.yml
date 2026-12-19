@@ -98,6 +98,7 @@ jobs:
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
           clone dalvik dalvik android-8.1.0_r1
+          clone external/clang external/clang android-8.1.0_r1
           echo '--- sizes ---'
           du -sh .
           df -h
