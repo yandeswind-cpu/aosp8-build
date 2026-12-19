@@ -76,6 +76,12 @@ jobs:
           wget -q https://dl.google.com/go/go1.8.7.linux-amd64.tar.gz -O /tmp/go.tgz
           tar -xzf /tmp/go.tgz -C prebuilts/go
           mv prebuilts/go/go prebuilts/go/linux-x86
+          # Go 1.8.7 is not relocatable: compiled-in GOROOT is /usr/local/go.
+          # Soong (built with this Go) calls runtime.GOROOT() -> /usr/local/go.
+          # Point /usr/local/go at the in-tree toolchain.
+          sudo rm -rf /usr/local/go
+          sudo ln -sfn "$PWD/prebuilts/go/linux-x86" /usr/local/go
+          /usr/local/go/bin/go version
           clone prebuilts/build-tools prebuilts/build-tools
           clone prebuilts/jdk/jdk8 prebuilts/jdk/jdk8
           clone prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86
@@ -106,20 +112,6 @@ jobs:
           cd aosp
           export GOROOT="$PWD/prebuilts/go/linux-x86"
           unset GOPATH
-          LOG="/tmp/${PART//\//_}-build.log"
-          {
-            echo "DEBUG PWD=$PWD"
-            echo "DEBUG GOROOT=$GOROOT"
-            ls -la prebuilts/go/linux-x86/bin/go
-            prebuilts/go/linux-x86/bin/go version
-            prebuilts/go/linux-x86/bin/go env GOROOT
-            echo "DEBUG /usr/local/go:"
-            ls -la /usr/local/go 2>&1 | head -1
-            export TOP="$PWD"
-            source build/soong/cmd/microfactory/microfactory.bash
-            echo "DEBUG after microfactory source GOROOT=$GOROOT"
-            echo "DEBUG TOP=$TOP"
-          } >> "$LOG" 2>&1
           # map part name to module path
           MODPATH="$PART"
           case "$PART" in
