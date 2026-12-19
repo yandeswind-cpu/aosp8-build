@@ -124,7 +124,7 @@ jobs:
           ln -sf /usr/bin/strip prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-strip
           for t in objcopy objdump ar as nm ranlib readelf ld gcc g++; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-$t; done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-ld; do
-            rm -f "$L"; printf '#!/bin/sh\nif [ -x /usr/bin/ld.gold ]; then exec /usr/bin/ld.gold -no-pie "$@"; else exec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@"; fi\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nif [ -x /usr/bin/ld.gold ]; then exec /usr/bin/ld.gold -no-pie "$@" --undefined-version; else exec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@" --undefined-version; fi\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-gcc prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-android-//')" > "$L"; chmod +x "$L"
@@ -140,7 +140,7 @@ jobs:
           for t in ar as gcc g++ ld nm objcopy objdump ranlib strip; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
           # Ubuntu ld defaults to PIE; AOSP uses -Wl,-r which conflicts. Wrap ld with -no-pie.
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld; do
-            rm -f "$L"; printf '#!/bin/sh\nif [ -x /usr/bin/ld.gold ]; then exec /usr/bin/ld.gold -no-pie "$@"; else exec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@"; fi\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nif [ -x /usr/bin/ld.gold ]; then exec /usr/bin/ld.gold -no-pie "$@" --undefined-version; else exec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@" --undefined-version; fi\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-gcc prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')" > "$L"; chmod +x "$L"
