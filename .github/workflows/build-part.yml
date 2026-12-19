@@ -104,7 +104,10 @@ jobs:
           rm -f external/clang/Android.bp
           # NDK headers referenced by frameworks/native/vulkan; provide the path so soong parses.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
-          clone prebuilts/gcc/linux-x86 prebuilts/gcc/linux-x86 android-8.1.0_r1
+          # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
+          # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
+          mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin
+          ln -sf /usr/bin/strip prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-strip
           echo '--- sizes ---'
           du -sh .
           df -h
