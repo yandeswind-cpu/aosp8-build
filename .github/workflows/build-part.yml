@@ -82,9 +82,9 @@ jobs:
           sudo rm -rf /usr/local/go
           sudo ln -sfn "$PWD/prebuilts/go/linux-x86" /usr/local/go
           /usr/local/go/bin/go version
-          clone prebuilts/build-tools prebuilts/build-tools
-          clone prebuilts/jdk/jdk8 prebuilts/jdk/jdk8
-          clone prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86
+          clone prebuilts/build-tools prebuilts/build-tools android-8.1.0_r1
+          clone prebuilts/jdk/jdk8 prebuilts/jdk/jdk8 android-8.1.0_r1
+          clone prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86 android-8.1.0_r1
           test -f build/soong/bootstrap.bash || { echo "MISSING bootstrap.bash"; exit 1; }
           test -x prebuilts/go/linux-x86/bin/go || { echo "MISSING go binary"; ls prebuilts/go/linux-x86/bin 2>&1; exit 1; }
           # manifest linkfiles / copyfiles for soong at tree root
