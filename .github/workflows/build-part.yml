@@ -62,6 +62,7 @@ jobs:
           }
           clone build build
           clone build/soong build/soong
+          clone prebuilts/go/linux-x86 prebuilts/go/linux-x86
           clone bionic bionic
           clone system/core system/core
           clone frameworks/base frameworks/base
