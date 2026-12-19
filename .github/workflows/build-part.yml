@@ -53,8 +53,8 @@ jobs:
 
       - name: Install build deps
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends git python3 make gcc g++ libc6-dev libc6-dev-i386 libncurses6 libncurses-dev bison flex llvm mingw-w64 binutils-gold
+          sudo apt-get update -qq > /tmp/apt.log 2>&1 || { echo 'APT UPDATE FAILED'; cat /tmp/apt.log; exit 1; }
+          sudo apt-get install -y -qq --no-install-recommends git python3 make gcc g++ libc6-dev libc6-dev-i386 libncurses6 libncurses-dev bison flex llvm mingw-w64 binutils-gold > /tmp/apt.log 2>&1 || { echo 'APT INSTALL FAILED'; tail -30 /tmp/apt.log; exit 1; }
           # clang 8 (prebuilt) links against libncurses.so.5; map to v6.
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libncurses.so.5 2>/dev/null || true
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 2>/dev/null || true
