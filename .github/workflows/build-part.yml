@@ -58,6 +58,10 @@ jobs:
           # clang 8 (prebuilt) links against libncurses.so.5; map to v6.
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libncurses.so.5 2>/dev/null || true
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 2>/dev/null || true
+          # Wrap system ld so every link (incl. 32-bit) gets --undefined-version and -no-pie.
+          if [ ! -f /usr/bin/ld.real ]; then sudo mv /usr/bin/ld /usr/bin/ld.real; fi
+          printf '#!/bin/sh\nexec /usr/bin/ld.real -no-pie --no-eh-frame-hdr "$@" --undefined-version\n' | sudo tee /usr/bin/ld >/dev/null
+          sudo chmod +x /usr/bin/ld
 
       - name: Clone AOSP parts (shallow)
         env:
@@ -105,10 +109,6 @@ jobs:
           ln -sf build/soong/bootstrap.bash bootstrap.bash
           if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
-          # Fix undefined-version errors on Ubuntu 22.04 ld: remove compiler-rt builtins from version script.
-          for f in bionic/libc/libc.x86.map; do
-            [ -f "$f" ] && sed -i '/__divdi3; # arm x86 mips/d; /__udivdi3; # arm x86 mips/d; /__umoddi3; # x86 mips/d; /__popcountsi2; # arm x86 mips/d' "$f"
-          done
           clone system/core system/core android-8.1.0_r1
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
@@ -128,7 +128,12 @@ jobs:
           ln -sf /usr/bin/strip prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-strip
           for t in objcopy objdump ar as nm ranlib readelf ld gcc g++; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-$t; done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-ld; do
-            rm -f "$L"; printf '#!/bin/sh\nif [ -x /usr/bin/ld.gold ]; then exec /usr/bin/ld.gold -no-pie "$@" --undefined-version; else exec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@" --undefined-version; fi\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld.real -no-pie --no-eh-frame-hdr "$@" --undefined-version\n' > "$L"; chmod +x "$L"
+          done
+          # 32-bit target linker wrapper (clang invokes i686-linux-android-ld).
+          for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/i686-linux-android-ld prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/ld; do
+            mkdir -p "$(dirname "$L")"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld.real -no-pie --no-eh-frame-hdr "$@" --undefined-version\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-gcc prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-android-//')" > "$L"; chmod +x "$L"
@@ -144,7 +149,11 @@ jobs:
           for t in ar as gcc g++ ld nm objcopy objdump ranlib strip; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
           # Ubuntu ld defaults to PIE; AOSP uses -Wl,-r which conflicts. Wrap ld with -no-pie.
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld; do
-            rm -f "$L"; printf '#!/bin/sh\nif [ -x /usr/bin/ld.gold ]; then exec /usr/bin/ld.gold -no-pie "$@" --undefined-version; else exec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@" --undefined-version; fi\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld.real -no-pie --no-eh-frame-hdr "$@" --undefined-version\n' > "$L"; chmod +x "$L"
+          done
+          for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/ld; do
+            mkdir -p "$(dirname "$L")"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld.real -no-pie --no-eh-frame-hdr "$@" --undefined-version\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-gcc prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')" > "$L"; chmod +x "$L"
