@@ -45,7 +45,7 @@ jobs:
       - name: Install build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends git python3 make gcc g++ libc6-dev libncurses5-dev bison flex
+          sudo apt-get install -y --no-install-recommends git python3 make gcc g++ libc6-dev libncurses5-dev bison flex llvm
 
       - name: Clone AOSP parts (shallow)
         env:
@@ -138,7 +138,8 @@ jobs:
           MODNAME=$(echo "$PART" | tr '/' '_' | tr -d '_')  # not used
           source build/envsetup.sh
           lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
-          echo "lunch_exit=$?" >> $GITHUB_OUTPUT
+          FC=$(command -v FileCheck || find /usr -name 'FileCheck*' -type f 2>/dev/null | head -1)
+          if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
           # build the module
           mmm "$MODPATH/" -j2 >> "/tmp/${PART//\//_}-build.log" 2>&1
           rc=$?
