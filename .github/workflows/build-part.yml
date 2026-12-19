@@ -105,6 +105,10 @@ jobs:
           ln -sf build/soong/bootstrap.bash bootstrap.bash
           if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
+          # Fix undefined-version errors on Ubuntu 22.04 ld: remove compiler-rt builtins from version script.
+          for f in bionic/libc/libc.x86.map; do
+            [ -f "$f" ] && sed -i '/__divdi3; # arm x86 mips/d; /__udivdi3; # arm x86 mips/d; /__umoddi3; # x86 mips/d; /__popcountsi2; # arm x86 mips/d' "$f"
+          done
           clone system/core system/core android-8.1.0_r1
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
