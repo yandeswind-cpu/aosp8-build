@@ -148,7 +148,7 @@ jobs:
           unset GOPATH
           # map part name to module path
           if [ "$PART" = "bionic" ]; then
-            TARGETS="bionic/libc bionic/libm bionic/libdl bionic/libstdc++"
+            TARGETS="bionic/libc bionic/libm bionic/libdl"
           else
             TARGETS="$PART"
           fi
