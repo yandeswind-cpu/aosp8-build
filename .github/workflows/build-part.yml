@@ -106,10 +106,20 @@ jobs:
           cd aosp
           export GOROOT="$PWD/prebuilts/go/linux-x86"
           unset GOPATH
-          echo "GOROOT=$GOROOT"
-          echo "go version: $(prebuilts/go/linux-x86/bin/go version)"
-          echo "go env GOROOT: $(prebuilts/go/linux-x86/bin/go env GOROOT)"
-          ls -la /usr/local/go 2>&1 | head -1
+          LOG="/tmp/${PART//\//_}-build.log"
+          {
+            echo "DEBUG PWD=$PWD"
+            echo "DEBUG GOROOT=$GOROOT"
+            ls -la prebuilts/go/linux-x86/bin/go
+            prebuilts/go/linux-x86/bin/go version
+            prebuilts/go/linux-x86/bin/go env GOROOT
+            echo "DEBUG /usr/local/go:"
+            ls -la /usr/local/go 2>&1 | head -1
+            export TOP="$PWD"
+            source build/soong/cmd/microfactory/microfactory.bash
+            echo "DEBUG after microfactory source GOROOT=$GOROOT"
+            echo "DEBUG TOP=$TOP"
+          } >> "$LOG" 2>&1
           # map part name to module path
           MODPATH="$PART"
           case "$PART" in
