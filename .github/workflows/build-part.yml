@@ -106,6 +106,10 @@ jobs:
           cd aosp
           export GOROOT="$PWD/prebuilts/go/linux-x86"
           unset GOPATH
+          echo "GOROOT=$GOROOT"
+          echo "go version: $(prebuilts/go/linux-x86/bin/go version)"
+          echo "go env GOROOT: $(prebuilts/go/linux-x86/bin/go env GOROOT)"
+          ls -la /usr/local/go 2>&1 | head -1
           # map part name to module path
           MODPATH="$PART"
           case "$PART" in
