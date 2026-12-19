@@ -1,4 +1,4 @@
-name: Cleanup GitHub Actions machine
+name: Cleanup GitHub Actions machine (deep)
 
 on:
   workflow_dispatch:
@@ -14,20 +14,51 @@ jobs:
           echo "=== BEFORE CLEANUP ==="
           df -h /
 
-      - name: Aggressive cleanup (keep repo and actions-runner)
+      - name: Deep cleanup (keep repo, actions-runner, Java 8)
         run: |
           set +e
+          # Java: remove all versions except 8
+          if [ -d /usr/lib/jvm ]; then
+            for d in /usr/lib/jvm/*; do
+              case "$d" in
+                *java-8*|*jdk8*|*jdk-8*) : ;;
+                *) sudo rm -rf "$d" ;;
+              esac
+            done
+          fi
+          # hostedtoolcache: keep only Java 8
+          if [ -d /opt/hostedtoolcache ]; then
+            find /opt/hostedtoolcache -mindepth 1 -maxdepth 1 -type d ! -iname 'java' -exec sudo rm -rf {} +
+            if [ -d /opt/hostedtoolcache/Java ]; then
+              find /opt/hostedtoolcache/Java -mindepth 1 -maxdepth 1 -type d ! -name '8*' -exec sudo rm -rf {} +
+            fi
+          fi
+          # conda
+          sudo rm -rf /usr/share/miniconda /opt/conda /home/runner/miniconda* 2>/dev/null
+          # google cloud sdk
+          sudo rm -rf /usr/lib/google-cloud-sdk /opt/google-cloud-sdk 2>/dev/null
+          # azure cli
+          sudo rm -rf /opt/az /usr/lib/azure-cli 2>/dev/null
+          # powershell
+          sudo rm -rf /usr/local/share/powershell /opt/microsoft/powershell 2>/dev/null
+          # chrome / chromium
+          sudo rm -rf /usr/bin/google-chrome* /usr/bin/chromium* /opt/google/chrome 2>/dev/null
+          sudo apt-get purge -y google-chrome-stable chromium-browser chromium 2>/dev/null
+          # CodeQL
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/local/codeql* 2>/dev/null
+          # linuxbrew
+          sudo rm -rf /home/linuxbrew /opt/linuxbrew 2>/dev/null
+          # docs, man pages, locales
+          sudo rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/locale/* 2>/dev/null
+          # apt junk
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/* /var/cache/apt/* 2>/dev/null
+          # previous shallow cleanup targets
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift /opt/microsoft /opt/pipx 2>/dev/null
           sudo docker system prune -af --volumes 2>/dev/null
-          sudo apt-get clean
-          sudo rm -rf /var/lib/apt/lists/* 2>/dev/null
           sudo rm -rf /tmp/* /var/tmp/* 2>/dev/null
-          sudo rm -rf /usr/local/share/boost* 2>/dev/null
-          sudo rm -rf /opt/hostedtoolcache/CodeQL 2>/dev/null
-          sudo rm -rf /usr/local/share/chromium 2>/dev/null
-          sudo rm -rf /usr/local/share/powershell 2>/dev/null
-          sudo rm -rf /opt/az 2>/dev/null
-          echo "cleanup done"
+          sudo rm -rf /usr/local/share/boost* /usr/local/share/chromium 2>/dev/null
+          echo "deep cleanup done"
 
       - name: Free space after cleanup
         run: |
