@@ -71,7 +71,11 @@ jobs:
           clone build/soong build/soong android-8.1.0_r1
           clone build/blueprint build/blueprint android-8.1.0_r1
           clone build/kati build/kati android-8.1.0_r1
-          clone prebuilts/go/linux-x86 prebuilts/go/linux-x86
+          # AOSP 8.1 needs Go 1.8 (prebuilts/go has only modern Go)
+          mkdir -p prebuilts/go
+          wget -q https://dl.google.com/go/go1.8.7.linux-amd64.tar.gz -O /tmp/go.tgz
+          tar -xzf /tmp/go.tgz -C prebuilts/go
+          mv prebuilts/go/go prebuilts/go/linux-x86
           clone prebuilts/build-tools prebuilts/build-tools
           clone prebuilts/jdk/jdk8 prebuilts/jdk/jdk8
           clone prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86
