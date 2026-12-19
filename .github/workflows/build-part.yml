@@ -108,6 +108,7 @@ jobs:
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin
           ln -sf /usr/bin/strip prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-strip
+          for t in objcopy objdump ar as nm ranlib ld gcc g++; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-$t; done
           echo '--- sizes ---'
           du -sh .
           df -h
@@ -169,6 +170,7 @@ jobs:
           echo "=== PART: $PART ==="
           echo "lunch: ${{ steps.build.outputs.lunch_exit }}"
           echo "build: ${{ steps.build.outputs.build_exit }}"
+          echo "=== BUILD EXIT: $rc ==="  # placeholder
           echo "=== built files (sample) ==="
           head -20 /tmp/built-files.txt 2>/dev/null || echo none
           echo "=== disk ==="
