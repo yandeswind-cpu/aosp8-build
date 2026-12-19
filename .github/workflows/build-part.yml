@@ -42,6 +42,11 @@ jobs:
           distribution: temurin
           java-version: '8'
 
+      - name: Set up Python 2.7
+        uses: actions/setup-python@v5
+        with:
+          python-version: '2.7'
+
       - name: Install build deps
         run: |
           sudo apt-get update
