@@ -151,6 +151,11 @@ jobs:
           for d in x86_64-linux-gnu i386-linux-gnu; do
             [ -d /usr/include/$d ] && cp -a /usr/include/$d/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true
           done
+          # glibc 2.35 marks mallinfo() deprecated; LLVM uses it under -Werror.
+          # Neutralise the deprecation attribute in the copied sysroot headers.
+          for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do
+            [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"
+          done
           # also for android target toolchain, point sysroot at bionic? leave empty dir
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/sysroot/usr/include
           # Soong 8.1 does not know the llvm_tblgen module type used by newer clang.
