@@ -180,6 +180,8 @@ jobs:
           for f in crti.o crtn.o crt1.o Scrt1.o; do
             p2=$(find /usr/lib /lib -name "$f" 2>/dev/null | head -1)
             [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+            [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true
+            [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
           done
           for f in crtbeginS.o crtbegin.o crtendS.o crtend.o; do
             p2=$(find /usr/lib/gcc -name "$f" 2>/dev/null | head -1)
