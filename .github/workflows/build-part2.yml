@@ -111,6 +111,7 @@ jobs:
           clone art art android-8.1.0_r1
           clone dalvik dalvik android-8.1.0_r1
           clone external/clang external/clang android-8.1.0_r1
+          rm -f external/clang/Android.bp
           clone external/llvm external/llvm android-8.1.0_r1
           clone external/jemalloc external/jemalloc android-8.1.0_r1
           clone external/libcxx external/libcxx android-8.1.0_r1
@@ -144,6 +145,18 @@ jobs:
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-gcc prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')" > "$L"; chmod +x "$L"
           done
+          # -L search dirs expected by soong link lines
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8
+          ln -sf /usr/lib/gcc/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64
+          ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64/ 2>/dev/null || true
+          # gnu-suffixed tool names that clang (target x86_64-linux-gnu) looks up
+          cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
+          rm -f x86_64-linux-gnu-ld; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@"\n' > x86_64-linux-gnu-ld; chmod +x x86_64-linux-gnu-ld
+          rm -f x86_64-linux-gnu-gcc; printf '#!/bin/sh\nexec /usr/bin/gcc -Wl,-no-pie "$@"\n' > x86_64-linux-gnu-gcc; chmod +x x86_64-linux-gnu-gcc
+          rm -f x86_64-linux-gnu-g++; printf '#!/bin/sh\nexec /usr/bin/g++ -Wl,-no-pie "$@"\n' > x86_64-linux-gnu-g++; chmod +x x86_64-linux-gnu-g++
+          for t in ar as nm objcopy objdump ranlib strip; do [ -x /usr/bin/$t ] && ln -sf /usr/bin/$t x86_64-linux-gnu-$t; done
+          cd -
           # host toolchain sysroot: merge Ubuntu multiarch includes so clang finds dlfcn.h and bits/*.h
           rm -rf prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include
@@ -151,7 +164,12 @@ jobs:
           for d in x86_64-linux-gnu i386-linux-gnu; do
             [ -d /usr/include/$d ] && cp -a /usr/include/$d/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true
           done
-          # glibc 2.35 marks mallinfo() deprecated; LLVM uses it under -Werror.
+          # host sysroot libs: crt*.o and shared libs needed by clang link
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu
+          cp -a /usr/lib/x86_64-linux-gnu/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+          cp -a /lib/x86_64-linux-gnu/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+          cp -a /usr/lib/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true
+          # glibc 2.35 marks malloc() deprecated; LLVM uses it under -Werror.
           # Neutralise the deprecation attribute in the copied sysroot headers.
           for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do
             [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"
