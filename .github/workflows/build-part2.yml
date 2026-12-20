@@ -106,6 +106,8 @@ jobs:
           ln -sf build/soong/bootstrap.bash bootstrap.bash
           if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
+          # Skip bionic/libc unit tests: they link against the full tree and are not needed.
+          sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           clone system/core system/core android-8.1.0_r1
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
