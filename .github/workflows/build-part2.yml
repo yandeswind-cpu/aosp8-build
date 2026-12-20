@@ -187,12 +187,20 @@ jobs:
             # also place in gcc lib dir
             [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
           done
-          # libgcc_s / libgcc for -lgcc_s / -lgcc (copy real files, not symlinks)
-          for f in libgcc_s.so libgcc_s.so.1 libgcc.a; do
-            p2=$(find /usr/lib/gcc /usr/lib/x86_64-linux-gnu -name "$f" 2>/dev/null | head -1)
+          # libgcc_s: copy real shared lib (for -lgcc_s)
+          for f in libgcc_s.so.1; do
+            p2=$(find /usr/lib /lib -name "$f" 2>/dev/null | head -1)
             [ -n "$p2" ] && cp -fL "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
             [ -n "$p2" ] && cp -fL "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
           done
+          # libgcc_s.so linker name
+          ln -sf libgcc_s.so.1 prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/libgcc_s.so 2>/dev/null || true
+          ln -sf libgcc_s.so.1 prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/libgcc_s.so 2>/dev/null || true
+          # libgcc.a: build an EMPTY archive (compatible with any ld) since compiler-rt-extras provides builtins
+          (cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ && ar rcs libgcc.a 2>/dev/null || true)
+          (cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ && ar rcs libgcc.a 2>/dev/null || true)
+          # Also create empty libgcc.a in any stray location
+          find prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8 -name 'libgcc.a' -path '*lib64*' -exec sh -c 'cd "$(dirname "$1")" && ar rcs libgcc.a' _ {} \; 2>/dev/null || true
           echo "sysroot crt check:"; ls prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crti.o 2>&1
           echo "gcc lib dir:"; ls prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ | grep -i crt
           # glibc 2.35 marks malloc() deprecated; LLVM uses it under -Werror.
