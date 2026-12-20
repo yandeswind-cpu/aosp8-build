@@ -80,6 +80,8 @@ jobs:
             echo "cloned: $2"
           }
           clone build build android-8.1.0_r1
+          # Disable secondary (32-bit) arch: BoardConfig sets TARGET_2ND_ARCH hard.
+          sed -i '/^TARGET_2ND_/d' build/target/board/generic_x86_64/BoardConfig.mk
           clone build/soong build/soong android-8.1.0_r1
           clone build/blueprint build/blueprint android-8.1.0_r1
           clone build/kati build/kati android-8.1.0_r1
@@ -104,9 +106,6 @@ jobs:
           ln -sf build/soong/bootstrap.bash bootstrap.bash
           if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
-          # Patch: remove libgcc compat symbols that host toolchain cannot provide (32-bit).
-          sed -i '/__divdi3;/d; /__udivdi3;/d; /__umoddi3;/d; /__popcountsi2;/d' bionic/libc/libc.x86.map
-          printf '%s\n' 'void* __bionic_libgcc_compat_symbols[] = { 0 };' > bionic/libc/arch-x86/bionic/libgcc_compat.c
           clone system/core system/core android-8.1.0_r1
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
