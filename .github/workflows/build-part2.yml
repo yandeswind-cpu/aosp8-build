@@ -102,11 +102,8 @@ jobs:
           # manifest linkfiles / copyfiles for soong at tree root
           ln -sf build/soong/root.bp Android.bp
           ln -sf build/soong/bootstrap.bash bootstrap.bash
-          # makefile
-          mkdir -p prebuilts/go/linux-x86/bin
-          # prebuilts/go/linux-x86/bin/go symlink to go
-
-          ln -sf bionic bionic android-8.1.0_r1
+          if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
+          clone bionic bionic android-8.1.0_r1
           clone system/core system/core android-8.1.0_r1
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
@@ -145,7 +142,7 @@ jobs:
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@"\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-gcc prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-g++; do
-            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 'c/x86_64-linux-//')" > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')" > "$L"; chmod +x "$L"
           done
           # host toolchain sysroot: merge Ubuntu multiarch includes so clang finds dlfcn.h and bits/*.h
           rm -rf prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot
@@ -160,7 +157,7 @@ jobs:
             [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"
           done
           # glibc 2.35 removed xlocale.h (merged into locale.h); libc++ expects it.
-          printf '%s' '#%s' '#' '<locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
+          printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
           # also for android target toolchain, point sysroot at bionic? leave empty dir
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/sysroot/usr/include
           # Soong 8.1 does not know the llvm_tblgen module type used by newer clang.
@@ -175,7 +172,7 @@ jobs:
             echo '=== prebuilts/clang host dir ==='
             ls prebuilts/clang/host/linux-x86 2>/dev/null
           } > /tmp/debug.txt 2>&1
-          # ND[ headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
+          # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
           # symlink bionic libc headers so dlfcn.h etc. are found
           if [ -d bionic/libc/include ]; then
@@ -204,51 +201,20 @@ jobs:
           source build/envsetup.sh
           lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
           mkdir -p out/host/linux-x86/bin
-          FC=$(command -v FileCheck || find /usr -name 'FileCheck' -type f 2>/dev/null | head -1)
-          if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; lnà-sf "$FC" out/host/linux-x86/bin/FileCheck; fi
+          FC=$(command -v FileCheck || find /usr -name 'FileCheck*' -type f 2>/dev/null | head -1)
+          if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
           echo "lunch_exit=$?" >> $GITHUB_OUTPUT
           # build the module
-          mmm $TARGETS -j2 >> '/tmp/'${PART//\//_}'-build.log 2>&1
+          mmm $TARGETS -j2 >> "/tmp/${PART//\//_}-build.log" 2>&1
           rc=$?
           echo "build_exit=$rc" >> $GITHUB_OUTPUT
           echo "logpath=/tmp/${PART//\//_}-build.log" >> $GITHUB_OUTPUT
           echo "=== BUILD EXIT: $rc ==="
-          tail -n 60 '/tmp/'${PART//\//_}'-build.log'
+          tail -n 60 "/tmp/${PART//\//_}-build.log"
           # collect built artifacts
-          find out -inf f \ ( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' ] 2>/dev/null | head -50 > /tmp/build-files.txt
+          find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
           wc -l /tmp/built-files.txt
           exit $rc
-
-      - name: Upload build log
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log-${{ github.event.inputs.part }}
-          path: ${{ steps.build.outputs.logpath }}
-          if-no-files-found: ignore
-
-      - name: Upload debug
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: debug-{{ github.event.inputs.part }}
-          path: /tmp/debug.txt
-          if-no-files-found: ignore
-
-      - name: Upload built files
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-result-${{ github.event.inputs.part }}
-          path: |
-            aosp/out/target/product/generic_x86_64/system/lib64/*.so
-            aosp/out/target/product/generic_x86_64/system/lib/*.so
-            aosp/out/target/common/obj/JAVA_LIBRARIES/**/*.jar
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: Summary
         if: always()
@@ -258,7 +224,7 @@ jobs:
           echo "=== PART: $PART ==="
           echo "lunch: ${{ steps.build.outputs.lunch_exit }}"
           echo "build: ${{ steps.build.outputs.build_exit }}"
-          echo "=== build files (sample) ==="
+          echo "=== built files (sample) ==="
           head -20 /tmp/built-files.txt 2>/dev/null || echo none
           echo "=== disk ==="
           df -h
