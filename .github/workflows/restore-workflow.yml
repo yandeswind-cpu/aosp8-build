@@ -10,8 +10,12 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Fix
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git checkout afe32444b341434e6928524eb95d0b8f227a1abd -- .github/workflows/build-part2.yml
+          curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github.v3.raw" \
+            "https://api.github.com/repos/yandeswind-cpu/aosp8-build/contents/.github/workflows/build-part2.yml?ref=afe32444b341434e6928524eb95d0b8f227a1abd" \
+            -o .github/workflows/build-part2.yml
           python3 - << 'PY'
           p='.github/workflows/build-part2.yml'
           s=open(p).read()
