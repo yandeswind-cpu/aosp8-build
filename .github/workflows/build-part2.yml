@@ -226,6 +226,11 @@ jobs:
             echo '=== prebuilts/clang host dir ==='
             ls prebuilts/clang/host/linux-x86 2>/dev/null
           } > /tmp/debug.txt 2>&1
+          # relocation_packer is a prebuilt host tool used to pack ld-android relocations;
+          # provide a no-op so the build step succeeds without cloning prebuilts/misc.
+          mkdir -p prebuilts/misc/linux-x86/relocation_packer
+          printf '%s\n' '#!/bin/sh' 'exit 0' > prebuilts/misc/linux-x86/relocation_packer/relocation_packer
+          chmod +x prebuilts/misc/linux-x86/relocation_packer/relocation_packer
           # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
           # symlink bionic libc headers so dlfcn.h etc. are found
