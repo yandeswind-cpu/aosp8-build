@@ -104,6 +104,9 @@ jobs:
           ln -sf build/soong/bootstrap.bash bootstrap.bash
           if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
+          # Patch: remove libgcc compat symbols that host toolchain cannot provide (32-bit).
+          sed -i '/__divdi3;/d; /__udivdi3;/d; /__umoddi3;/d; /__popcountsi2;/d' bionic/libc/libc.x86.map
+          printf '%s\n' 'void* __bionic_libgcc_compat_symbols[] = { 0 };' > bionic/libc/arch-x86/bionic/libgcc_compat.c
           clone system/core system/core android-8.1.0_r1
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
@@ -123,7 +126,7 @@ jobs:
           ln -sf /usr/bin/strip prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-strip
           for t in objcopy objdump ar as nm ranlib ld gcc g++ readelf; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-$t; done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-ld; do
-            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@"\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-gcc prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-android-//')" > "$L"; chmod +x "$L"
@@ -139,7 +142,7 @@ jobs:
           for t in ar as gcc g++ ld nm objcopy objdump ranlib strip; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
           # Ubuntu ld defaults to PIE; AOSP uses -Wl,-r which conflicts. Wrap ld with -no-pie.
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld; do
-            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@"\n' > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-gcc prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-g++; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')" > "$L"; chmod +x "$L"
@@ -159,7 +162,7 @@ jobs:
           ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64/ 2>/dev/null || true
           # gnu-suffixed tool names that clang (target x86_64-linux-gnu) looks up
           cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
-          rm -f x86_64-linux-gnu-ld; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie --no-eh-frame-hdr "$@"\n' > x86_64-linux-gnu-ld; chmod +x x86_64-linux-gnu-ld
+          rm -f x86_64-linux-gnu-ld; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > x86_64-linux-gnu-ld; chmod +x x86_64-linux-gnu-ld
           rm -f x86_64-linux-gnu-gcc; printf '#!/bin/sh\nexec /usr/bin/gcc -Wl,-no-pie "$@"\n' > x86_64-linux-gnu-gcc; chmod +x x86_64-linux-gnu-gcc
           rm -f x86_64-linux-gnu-g++; printf '#!/bin/sh\nexec /usr/bin/g++ -Wl,-no-pie "$@"\n' > x86_64-linux-gnu-g++; chmod +x x86_64-linux-gnu-g++
           for t in ar as nm objcopy objdump ranlib strip; do [ -x /usr/bin/$t ] && ln -sf /usr/bin/$t x86_64-linux-gnu-$t; done
