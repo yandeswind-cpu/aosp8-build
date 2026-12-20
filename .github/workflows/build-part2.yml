@@ -118,6 +118,22 @@ jobs:
           clone external/libcxx external/libcxx android-8.1.0_r1
           clone external/libcxxabi external/libcxxabi android-8.1.0_r1
           clone external/compiler-rt external/compiler-rt android-8.1.0_r1
+          clone external/libunwind_llvm external/libunwind_llvm android-8.1.0_r1
+          # No target libgcc.a in the fake gcc toolchain: use LLVM libunwind for x86/x86_64.
+          python3 - <<'PY'
+          p = 'external/libunwind_llvm/Android.bp'
+          s = open(p).read()
+          s = s.replace('    sdk_version: "21",\n', '')
+          s = s.replace('    enabled: false,\n', '')
+          s = s.replace('    arch: {\n        arm: {\n            enabled: true,\n        },\n    },', '    arch: {\n        arm: {\n            enabled: true,\n        },\n        x86: {\n            enabled: true,\n        },\n        x86_64: {\n            enabled: true,\n        },\n    },')
+          s = s.replace('-Werror', '-Wno-error')
+          open(p, 'w').write(s)
+          p = 'external/libcxx/Android.bp'
+          s = open(p).read()
+          ins = '        android_x86: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_x86_64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n'
+          s = s.replace('        android_arm: {', ins + '        android_arm: {', 1)
+          open(p, 'w').write(s)
+          PY
           clone external/gtest external/gtest
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
