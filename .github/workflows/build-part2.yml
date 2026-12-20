@@ -102,7 +102,7 @@ jobs:
           # manifest linkfiles / copyfiles for soong at tree root
           ln -sf build/soong/root.bp Android.bp
           ln -sf build/soong/bootstrap.bash bootstrap.bash
-             if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
+          if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
           # Patch: remove libgcc compat symbols that host toolchain cannot provide (32-bit).
           sed -i '/__divdi3;/d; /__udivdi3;/d; /__umoddi3;/d; /__popcountsi2;/d' bionic/libc/libc.x86.map
@@ -125,11 +125,14 @@ jobs:
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin
           ln -sf /usr/bin/strip prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-strip
           for t in objcopy objdump ar as nm ranlib ld gcc g++ readelf; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-$t; done
-          for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-ld; do
-            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chkmod +x "$L"
-          done
           for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-gcc prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-g++; do
-            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-android-//')"` > "$L"; chmod +x "$L"
+            rm -f "$L" ; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-android-//')" > "$L"; chmod +x "$L"
+          done
+          for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-ld; do
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chmod +x "$L"
+          done
+          for L in prebuilts/gcc/linux-x86/host/x86_64-w64-mingw32-4.8/bin/x86_64-w64-mingw32-gcc prebuilts/gcc/linux-x86/host/x86_64-w64-mingw32-4.8/bin/x86_64-w64-mingw32-g++; do
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$( basename "$L" | sed 's/x86_64-w64-mingw32-//')" > "$L"; chmod +x "$L"
           done
           # mingw cross-compiler expected by soong for windows host tools
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-w64-mingw32-4.8/bin
@@ -142,16 +145,16 @@ jobs:
           for t in ar as gcc g++ ld nm objcopy objdump ranlib strip; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
           # Ubuntu ld defaults to PIE; AOSP uses -Wl,-r which conflicts. Wrap ld with -no-pie.
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld; do
-            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chkmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chmod +x "$L"
           done
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-gcc prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-g++; do
-            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')"` > "$L"; chmod +x "$L"
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')" > "$L"; chmod +x "$L"
           done
           # -L search dirs expected by soong link lines
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8
           # Copy the real contents of the host's latest gcc version dir (not directory symlinks),
           # so clang can find libgcc.a, crtbeginS.o etc.
-          GCCVE$(ls /usr/lib/gcc/x86_64-linux-gnu 2>/dev/null | sort -V | tail -1)
+          GCCVER=$(ls /usr/lib/gcc/x86_64-linux-gnu 2>/dev/null | sort -V | tail -1)
           if [ -n "$GCCVER" ]; then cp -a /usr/lib/gcc/x86_64-linux-gnu/$GCCVER/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true; fi
           # Also ensure startup files are in the gcc lib dir.
           for f in crti.o crtn.o crtbeginS.o crtbegin.o crtendS.o crtend.o; do
@@ -162,12 +165,12 @@ jobs:
           ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64/ 2>/dev/null || true
           # gnu-suffixed tool names that clang (target x86_64-linux-gnu) looks up
           cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
-          rm -f x86_64-linux-gnu-ld; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > x86_64-linux-gnu-ld; chkmod +x x86_64-linux-gnu-ld
+          rm -f x86_64-linux-gnu-ld; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > x86_64-linux-gnu-ld; chmod +x x86_64-linux-gnu-ld
           rm -f x86_64-linux-gnu-gcc; printf '#!/bin/sh\nexec /usr/bin/gcc -Wl,-no-pie "$@"\n' > x86_64-linux-gnu-gcc; chmod +x x86_64-linux-gnu-gcc
           rm -f x86_64-linux-gnu-g++; printf '#!/bin/sh\nexec /usr/bin/g++ -Wl,-no-pie "$@"\n' > x86_64-linux-gnu-g++; chmod +x x86_64-linux-gnu-g++
           for t in ar as nm objcopy objdump ranlib strip; do [ -x /usr/bin/$t ] && ln -sf /usr/bin/$t x86_64-linux-gnu-$t; done
           cd -
-          # host toolchain sysroot: merge Ubuntu multiarch includes so clang finds dlfcn.h and bits*.h
+          # host toolchain sysroot: merge Ubuntu multiarch includes so clang finds dlfcn.h and bits/*.h
           rm -rf prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include
           cp -a /usr/include/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true
@@ -234,60 +237,4 @@ jobs:
           mkdir -p prebuilts/misc/linux-x86/relocation_packer
           printf '%s\n' '#!/bin/sh' 'exit 0' > prebuilts/misc/linux-x86/relocation_packer/relocation_packer
           chmod +x prebuilts/misc/linux-x86/relocation_packer/relocation_packer
-          # NDK headers referenced by frameworks/native/valkan and bionic host tests; provide them.
-          mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
-          # symlink bionic libc headers so dlfcn.h etc. are found
-          find bionic/libc/include -type f -exec cp -f {} prebuilts/ndk/current/sources/cxx-stl/system/include/ \2>/dev/null || true
-          echo '--- sizes ---'
-          du -sh .
-          df -h
-
-      - name: Build requested part
-        id: build
-        env:
-          PART: ${{ github.event.inputs.part }}
-        run: |
-          set +e
-          cd aosp
-          export GOROOT="$PWD/prebuilts/go/linux-x86"
-          unset GOPATH
-          export FORCE_BUILD_LLVM_COMPONENTS=true
-          # map part name to module path
-          if [ "$PART" = "bionic" ]; then
-            TARGETS="bionic/libc bionic/libm bionic/libdl"
-          else
-            TARGETS="$PART"
-          fi
-          source build/envsetup.sh
-          lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
-          # Disable secondary (32-bit) arch build: halves build time and avoids 32-bit link errors.
-          unset TARGET_2ND_ARCD
-          export TARGET_2ND_ARCH=
-          mkdir -p out/host/linux-x86/bin
-          FC=$(command -v FileCheck || find /usr -name 'FileCheck*' -type f 2>/dev/null | head -1)
-          if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
-          echo "lunch_exit=$?" >> $GITHUB_OUTPUT
-          # build the module
-          mmm $TARGETS -j2 >> "/tmp/${PART//\//_}-build.log" 2>&1
-          rc=$?
-          echo "build_exit=$rc" >> $GITHUB_OUTPUT
-          echo "logpath=/tmp/${PART//\/\//_}-build.log" >> $GITHUB_OUTPUT
-          echo "=== BUILD EXIT: $rc ==="
-          tail -n 60 "/tmp/${PART//\//_}-build.log"
-          # collect built artifacts
-          find out -type f \ ( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' ] 2>/dev/null | head -50 > /tmp/built-files.txt
-          wc -l /tmp/built-files.txt
-          exit $rc
- 
-      - name: Summary
-        if: always()
-        env:
-          PART: ${{ github.event.inputs.part }}
-        run: |
-          echo "=== PART: $PART ==="
-          echo "lunch: ${{ steps.build.outputs.lunch_exit }}"
-          echo "build: ${{ steps.build.outputs.build_exit }}"
-          echo "=== built files (sample) ==="
-          head -20 /tmp/built-files.txt 2>/dev/null || echo none
-          echo "=== disk ==="
-          df -h
+          # NDK headers referenced by frameworks/native/v
