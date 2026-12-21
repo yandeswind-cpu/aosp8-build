@@ -151,6 +151,8 @@ jobs:
           clone hardware/libhardware hardware/libhardware android-8.1.0_r1
           clone system/libhidl system/libhidl android-8.1.0_r1
           clone external/libevent external/libevent android-8.1.0_r1
+          # boringssl: build against the platform STL, not NDK prebuilts (not present).
+          sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
           clone external/gtest external/gtest
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
