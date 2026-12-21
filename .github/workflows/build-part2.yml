@@ -150,6 +150,7 @@ jobs:
           clone external/fec external/fec android-8.1.0_r1
           clone hardware/libhardware hardware/libhardware android-8.1.0_r1
           clone system/libhidl system/libhidl android-8.1.0_r1
+          clone system/libhwbinder system/libhwbinder android-8.1.0_r1
           clone external/libevent external/libevent android-8.1.0_r1
           clone external/mdnsresponder external/mdnsresponder android-8.1.0_r1
           clone external/minijail external/minijail android-8.1.0_r1
