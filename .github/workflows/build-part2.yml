@@ -143,37 +143,37 @@ jobs:
           open(p,'w').write(s)
           PY
           cat > system/core/libutils/CallStack.cpp <<'EOF'
-#include <utils/CallStack.h>
+          #include <utils/CallStack.h>
 
-namespace android {
+          namespace android {
 
-CallStack::CallStack() {
-}
+          CallStack::CallStack() {
+          }
 
-CallStack::CallStack(const char*, int32_t) {
-}
+          CallStack::CallStack(const char*, int32_t) {
+          }
 
-CallStack::~CallStack() {
-}
+          CallStack::~CallStack() {
+          }
 
-void CallStack::update(int32_t, pid_t) {
-}
+          void CallStack::update(int32_t, pid_t) {
+          }
 
-void CallStack::log(const char*, android_LogPriority, const char*) const {
-}
+          void CallStack::log(const char*, android_LogPriority, const char*) const {
+          }
 
-void CallStack::dump(int, int, const char*) const {
-}
+          void CallStack::dump(int, int, const char*) const {
+          }
 
-String8 CallStack::toString(const char*) const {
-    return String8();
-}
+          String8 CallStack::toString(const char*) const {
+          return String8();
+          }
 
-void CallStack::print(Printer&) const {
-}
+          void CallStack::print(Printer&) const {
+          }
 
-} // namespace android
-EOF
+          } // namespace android
+          EOF
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
