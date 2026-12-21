@@ -144,6 +144,13 @@ jobs:
           s=open(p).read()
           s=s.replace('    name: "libbacktrace_offline",\n', '    name: "libbacktrace_offline",\n    enabled: false,\n')
           open(p,'w').write(s)
+          # Disable libbinderwrapper (depends on external/libchrome).
+          python3 - <<'PY2'
+          p='system/core/libbinderwrapper/Android.bp'
+          s=open(p).read()
+          s=s.replace('cc_library {\n    name: "libbinderwrapper",', 'cc_library {\n    name: "libbinderwrapper",\n    enabled: false,')
+          open(p,'w').write(s)
+          PY2
           # Disable debuggerd binaries (depend on libbacktrace).
           p='system/core/debuggerd/Android.bp'
           s=open(p).read()
@@ -270,7 +277,6 @@ jobs:
           clone external/libpng external/libpng android-8.1.0_r1
           clone external/google-benchmark external/google-benchmark android-8.1.0_r1
           clone external/dlmalloc external/dlmalloc android-8.1.0_r1
-          clone external/libchrome external/libchrome android-8.1.0_r1
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
           # bison/flex prebuilts expected by soong yacc/lex rules
