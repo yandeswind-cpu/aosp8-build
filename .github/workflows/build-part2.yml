@@ -302,6 +302,13 @@ jobs:
             for f in $(grep -rl '^ *sdk_version:' $d --include=Android.bp 2>/dev/null); do sed -i '/^ *sdk_version: /d' "$f"; done
           done
           sed -i '/name: "libnativehelper_compat_libc++",/a\    enabled: false,' libnativehelper/Android.bp
+          # Fix minijail build with soong-built libcap: avoid whole-static archive path issue.
+          python3 - <<'PY2'
+          p='external/minijail/Android.mk'
+          s=open(p).read()
+          s=s.replace('LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated $(minijailCommonLibraries)', 'LOCAL_STATIC_LIBRARIES := libminijail_generated $(minijailCommonLibraries)')
+          open(p,'w').write(s)
+          PY2
           printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/libdrm/Android.mk\ninclude bootable/recovery/minui/Android.mk\ninclude external/googletest/Android.mk\ninclude system/security/keystore/Android.mk\n' >> system/core/Android.mk
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
