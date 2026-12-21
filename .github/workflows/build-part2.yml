@@ -151,6 +151,14 @@ jobs:
           clone hardware/libhardware hardware/libhardware android-8.1.0_r1
           clone system/libhidl system/libhidl android-8.1.0_r1
           clone external/libevent external/libevent android-8.1.0_r1
+          clone external/mdnsresponder external/mdnsresponder android-8.1.0_r1
+          clone external/minijail external/minijail android-8.1.0_r1
+          clone external/libusb external/libusb android-8.1.0_r1
+          clone external/scrypt external/scrypt android-8.1.0_r1
+          clone external/f2fs-tools external/f2fs-tools android-8.1.0_r1
+          clone bootable/recovery bootable/recovery android-8.1.0_r1
+          clone external/pcre external/pcre android-8.1.0_r1
+          clone external/libpng external/libpng android-8.1.0_r1
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
           # bison/flex prebuilts expected by soong yacc/lex rules
