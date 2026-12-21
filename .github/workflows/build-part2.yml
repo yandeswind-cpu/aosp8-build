@@ -191,7 +191,7 @@ jobs:
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
           # bison 3.0.4 built from source (apt bison 3.5 is incompatible with AOSP aidl grammar)
-          cd /tmp && rm -rf bison-3.0.4 && curl -sL https://ftp.gnu.org/gnu/bison/bison-3.0.4.tar.xz | tar xJ && cd bison-3.0.4 && ./configure --prefix=/tmp/bison304 >/tmp/bisoncfg.log 2>&1 && make -j2 >/tmp/bisonmake.log 2>&1 && make install >/tmp/bisoninst.log 2>&1; cd /workspace/chats/d25cc8ffffb7418051c242a0
+          cd /tmp && rm -rf bison-3.0.4 && curl -sL https://ftp.gnu.org/gnu/bison/bison-3.0.4.tar.xz | tar xJ && cd bison-3.0.4 && ./configure --prefix=/tmp/bison304 >/tmp/bisoncfg.log 2>&1 && make -j2 >/tmp/bisonmake.log 2>&1 && make install >/tmp/bisoninst.log 2>&1; cd "$GITHUB_WORKSPACE"
           # bison/flex prebuilts expected by soong yacc/lex rules
           mkdir -p prebuilts/misc/linux-x86/bison prebuilts/misc/linux-x86/flex external/bison/data
           ln -sf /tmp/bison304/bin/bison prebuilts/misc/linux-x86/bison/bison
