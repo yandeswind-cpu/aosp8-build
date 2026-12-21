@@ -227,7 +227,8 @@ jobs:
           python3 - <<'PY2'
           p='external/libcxx/Android.bp'
           s=open(p).read()
-          s=s.replace('            ldflags: ["-nodefaultlibs"],\n            host_ldlibs: [', '            host_ldlibs: [')
+          s=s.replace('            ldflags: ["-nodefaultlibs"],
+            host_ldlibs: [', '            host_ldlibs: [')
           open(p,'w').write(s)
           PY2
           # libc++: disable host build (old toolchain incompatible with Ubuntu 22.04).
