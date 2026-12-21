@@ -131,6 +131,49 @@ jobs:
               s=s.replace('  name: "%s",\n' % name, '  name: "%s",\n  enabled: false,\n' % name)
           open(p,'w').write(s)
           PY
+          # Disable libbacktrace (depends on libunwind/NDK) and its use in libutils.
+          python3 - <<'PY'
+          p='system/core/libbacktrace/Android.bp'
+          s=open(p).read()
+          s=s.replace('cc_library {\n    name: "libbacktrace",', 'cc_library {\n    name: "libbacktrace",\n    enabled: false,')
+          open(p,'w').write(s)
+          p='system/core/libutils/Android.bp'
+          s=open(p).read()
+          s=s.replace('                "libbacktrace",\n', '')
+          open(p,'w').write(s)
+          PY
+          cat > system/core/libutils/CallStack.cpp <<'EOF'
+#include <utils/CallStack.h>
+
+namespace android {
+
+CallStack::CallStack() {
+}
+
+CallStack::CallStack(const char*, int32_t) {
+}
+
+CallStack::~CallStack() {
+}
+
+void CallStack::update(int32_t, pid_t) {
+}
+
+void CallStack::log(const char*, android_LogPriority, const char*) const {
+}
+
+void CallStack::dump(int, int, const char*) const {
+}
+
+String8 CallStack::toString(const char*) const {
+    return String8();
+}
+
+void CallStack::print(Printer&) const {
+}
+
+} // namespace android
+EOF
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
@@ -141,7 +184,6 @@ jobs:
           clone external/jemalloc external/jemalloc android-8.1.0_r1
           clone external/libcxx external/libcxx android-8.1.0_r1
           clone external/libcxxabi external/libcxxabi android-8.1.0_r1
-          clone external/compiler-rt external/compiler-rt android-8.1.0_r1
           clone external/libunwind_llvm external/libunwind_llvm android-8.1.0_r1
           # No target libgcc.a in the fake gcc toolchain: use LLVM libunwind for x86/x86_64.
           python3 - <<'PY'
@@ -198,9 +240,6 @@ jobs:
           clone external/libpng external/libpng android-8.1.0_r1
           clone external/google-benchmark external/google-benchmark android-8.1.0_r1
           clone external/dlmalloc external/dlmalloc android-8.1.0_r1
-          clone external/libunwind external/libunwind android-8.1.0_r1
-          # libunwind: build as platform lib, not NDK (avoids NDK crtbegin/crtend deps).
-          sed -i '/^    sdk_version: "21",$/d' external/libunwind/Android.bp
           clone external/libchrome external/libchrome android-8.1.0_r1
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
