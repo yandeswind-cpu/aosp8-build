@@ -158,6 +158,7 @@ jobs:
           clone external/f2fs-tools external/f2fs-tools android-8.1.0_r1
           clone bootable/recovery bootable/recovery android-8.1.0_r1
           clone external/pcre external/pcre android-8.1.0_r1
+          clone external/libdrm external/libdrm android-8.1.0_r1
           clone external/libpng external/libpng android-8.1.0_r1
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
@@ -169,6 +170,7 @@ jobs:
           # scrypt: same as boringssl, build against the platform STL (no NDK prebuilt STLs).
           sed -i '/^ *sdk_version:/d' external/scrypt/Android.bp
           clone external/gtest external/gtest
+          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/libdrm/Android.mk\ninclude bootable/recovery/minui/Android.mk\n' >> system/core/Android.mk
           # gtest NDK modules need NDK STLs we do not have: drop them.
           python3 - <<'PY'
           import re
@@ -327,14 +329,6 @@ jobs:
           if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
           echo "lunch_exit=$?" >> $GITHUB_OUTPUT
           LOG="/tmp/${PART//\//_}-build.log"
-          if [ "$PART" = "system/core" ]; then
-            # Make-based external libs needed by system/core Android.mk modules (mmm cannot see them).
-            make -j2 libmdnssd libminijail libminui > /tmp/deps.log 2>&1
-            de=$?
-            echo "deps_exit=$de"
-            if [ $de -ne 0 ]; then tail -n 40 /tmp/deps.log; fi
-            cat /tmp/deps.log >> "$LOG"
-          fi
           # build the module
           mmm $TARGETS -j2 >> "$LOG" 2>&1
           rc=$?
