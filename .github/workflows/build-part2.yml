@@ -298,6 +298,41 @@ jobs:
           wc -l /tmp/built-files.txt
           exit $rc
 
+      - name: Publish built files to release
+        if: steps.build.outputs.build_exit == '0'
+        env:
+          PART: ${{ github.event.inputs.part }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cd aosp
+          OUT=out/target/product/generic_x86_64
+          SLUG=$(echo "$PART" | tr '/' '_')
+          rm -rf /tmp/publish && mkdir -p /tmp/publish
+          if [ -d "$OUT/system" ]; then
+            tar -C "$OUT" -czf "/tmp/publish/aosp8-part-${SLUG}.tar.gz" system
+          fi
+          # Individual installed files from system/lib64 and system/bin (regular files only).
+          for d in system/lib64 system/bin; do
+            if [ -d "$OUT/$d" ]; then
+              find "$OUT/$d" -maxdepth 1 -type f -printf '%f\n' | while read -r f; do
+                cp -f "$OUT/$d/$f" "/tmp/publish/$f"
+              done
+            fi
+          done
+          ls -lh /tmp/publish | head -100
+          if ! gh release view aosp8-parts --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create aosp8-parts --repo "$GITHUB_REPOSITORY" --title "AOSP 8.1 parts" --notes "Built AOSP 8.1 parts (system/lib64, system/bin)"
+          fi
+          # --clobber replaces assets with the same name
+          for f in /tmp/publish/*; do
+            if ! gh release upload aosp8-parts "$f" --repo "$GITHUB_REPOSITORY" --clobber; then
+              echo "UPLOAD FAILED: $f"
+            fi
+          done
+          echo "=== release assets ==="
+          gh release view aosp8-parts --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | head -100
+
       - name: Summary
         if: always()
         env:
