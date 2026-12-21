@@ -471,6 +471,9 @@ jobs:
           # Disable secondary (32-bit) arch build: halves build time and avoids 32-bit link errors.
           unset TARGET_2ND_ARCH
           export TARGET_2ND_ARCH=
+          # Disable secondary (32-bit) host arch build too.
+          unset HOST_2ND_ARCH
+          export HOST_2ND_ARCH=
           mkdir -p out/host/linux-x86/bin
           FC=$(command -v FileCheck || find /usr -name 'FileCheck*' -type f 2>/dev/null | head -1)
           if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
