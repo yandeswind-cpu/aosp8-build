@@ -82,6 +82,8 @@ jobs:
           clone build build android-8.1.0_r1
           # Disable secondary (32-bit) arch: BoardConfig sets TARGET_2ND_ARCH hard.
           sed -i '/^TARGET_2ND_/d' build/target/board/generic_x86_64/BoardConfig.mk
+          # Do not cross-build Windows host binaries: no real mingw toolchain/sysroot here.
+          sed -i 's/^HOST_CROSS_OS := windows/HOST_CROSS_OS :=/' build/core/envsetup.mk
           clone build/soong build/soong android-8.1.0_r1
           clone build/blueprint build/blueprint android-8.1.0_r1
           clone build/kati build/kati android-8.1.0_r1
