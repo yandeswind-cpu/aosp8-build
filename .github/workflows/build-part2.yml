@@ -166,6 +166,8 @@ jobs:
           ln -sf /usr/bin/bison prebuilts/misc/linux-x86/bison/bison
           ln -sf /usr/bin/flex prebuilts/misc/linux-x86/flex/flex-2.5.39
           cp -a /usr/share/bison/. external/bison/data/ 2>/dev/null || true
+          # Build all external modules with the platform STL: NDK prebuilt STLs are not present.
+          for f in $(grep -rl '^ *sdk_version:' external --include=Android.bp); do sed -i '/^ *sdk_version: /d' "$f"; done
           clone external/gtest external/gtest
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
