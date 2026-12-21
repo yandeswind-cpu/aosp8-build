@@ -149,7 +149,7 @@ jobs:
           python3 - <<'PY2'
           p='system/core/libbinderwrapper/Android.bp'
           s=open(p).read()
-          s=s.replace('cc_library {\n    name: "libbinderwrapper",', 'cc_library {\n    name: "libbinderwrapper",\n    enabled: false,')
+          s=s.replace('cc_library_shared {\n    name: "libbinderwrapper",', 'cc_library_shared {\n    name: "libbinderwrapper",\n    enabled: false,')
           open(p,'w').write(s)
           PY2
           # Disable debuggerd binaries (depend on libbacktrace).
