@@ -307,8 +307,7 @@ jobs:
           python3 - <<'PY2'
           p='external/minijail/Android.mk'
           s=open(p).read()
-          s=s.replace('minijailCommonLibraries := libcap', 'minijailCommonLibraries :=')
-          s=s.replace('LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated $(minijailCommonLibraries)', 'LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated\nLOCAL_STATIC_LIBRARIES := libcap')
+          s=s.replace('LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated $(minijailCommonLibraries)', 'LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated\nLOCAL_STATIC_LIBRARIES := $(minijailCommonLibraries)')
           open(p,'w').write(s)
           PY2
           printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/libdrm/Android.mk\ninclude bootable/recovery/minui/Android.mk\ninclude external/googletest/Android.mk\ninclude system/security/keystore/Android.mk\n' >> system/core/Android.mk
