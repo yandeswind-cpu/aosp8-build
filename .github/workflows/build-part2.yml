@@ -176,6 +176,7 @@ jobs:
           PY
           # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
           rm -rf system/core/adb
+          rm -rf system/core/fastboot
           cat > system/core/libutils/CallStack.cpp <<'EOF'
           #include <utils/CallStack.h>
 
