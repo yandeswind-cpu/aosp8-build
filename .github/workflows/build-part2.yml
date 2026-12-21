@@ -227,8 +227,11 @@ jobs:
           python3 - <<'PY2'
           p='external/libcxx/Android.bp'
           s=open(p).read()
+          import glob as _g
+          _cb = _g.glob('/usr/lib/gcc/x86_64-linux-gnu/*/crtbeginS.o')[0]
+          _ce = _g.glob('/usr/lib/gcc/x86_64-linux-gnu/*/crtendS.o')[0]
           s=s.replace('            ldflags: ["-nodefaultlibs"],\n            host_ldlibs: [',
-                      '            ldflags: ["-nodefaultlibs", "-Wl,/usr/lib/gcc/x86_64-linux-gnu/13/crtbeginS.o", "--sysroot=/", "-Wl,/usr/lib/gcc/x86_64-linux-gnu/13/crtendS.o"],\n            host_ldlibs: [\n                "-lc",\n                "-lgcc_s",')
+                      '            ldflags: ["-nodefaultlibs", "-Wl,' + _cb + '", "--sysroot=/", "-Wl,' + _ce + '"],\n            host_ldlibs: [\n                "-lc",\n                "-lgcc_s",')
           open(p,'w').write(s)
           PY2
           # libc++: disable host build (old toolchain incompatible with Ubuntu 22.04).
