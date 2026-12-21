@@ -153,6 +153,11 @@ jobs:
           clone external/libevent external/libevent android-8.1.0_r1
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
+          # bison/flex prebuilts expected by soong yacc/lex rules
+          mkdir -p prebuilts/misc/linux-x86/bison prebuilts/misc/linux-x86/flex external/bison/data
+          ln -sf /usr/bin/bison prebuilts/misc/linux-x86/bison/bison
+          ln -sf /usr/bin/flex prebuilts/misc/linux-x86/flex/flex-2.5.39
+          cp -a /usr/share/bison/. external/bison/data/ 2>/dev/null || true
           clone external/gtest external/gtest
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
