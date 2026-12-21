@@ -138,6 +138,18 @@ jobs:
           s = s.replace('        android_arm: {', ins + '        android_arm: {', 1)
           open(p, 'w').write(s)
           PY
+          clone system/tools/aidl system/tools/aidl android-8.1.0_r1
+          clone system/extras system/extras android-8.1.0_r1
+          clone external/zlib external/zlib android-8.1.0_r1
+          clone external/selinux external/selinux android-8.1.0_r1
+          clone external/lzma external/lzma android-8.1.0_r1
+          clone external/libcap external/libcap android-8.1.0_r1
+          clone external/libnl external/libnl android-8.1.0_r1
+          clone external/boringssl external/boringssl android-8.1.0_r1
+          clone external/fec external/fec android-8.1.0_r1
+          clone hardware/libhardware hardware/libhardware android-8.1.0_r1
+          clone system/libhidl system/libhidl android-8.1.0_r1
+          clone external/libevent external/libevent android-8.1.0_r1
           clone external/gtest external/gtest
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
