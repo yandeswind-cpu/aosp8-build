@@ -227,11 +227,6 @@ jobs:
           python3 - <<'PY2'
           p='external/libcxx/Android.bp'
           s=open(p).read()
-          import glob as _g
-          _cb = _g.glob('/usr/lib/gcc/x86_64-linux-gnu/*/crtbeginS.o')[0]
-          _ce = _g.glob('/usr/lib/gcc/x86_64-linux-gnu/*/crtendS.o')[0]
-          s=s.replace('            ldflags: ["-nodefaultlibs"],\n            host_ldlibs: [',
-                      '            ldflags: ["-nodefaultlibs", "-Wl,' + _cb + '", "--sysroot=/", "-Wl,' + _ce + '"],\n            host_ldlibs: [\n                "-lc",\n                "-lgcc_s",')
           open(p,'w').write(s)
           PY2
           # libc++: disable host build (old toolchain incompatible with Ubuntu 22.04).
@@ -361,8 +356,16 @@ jobs:
             p2=$(find /usr/lib /lib /usr/lib/gcc -name "$f" 2>/dev/null | head -1)
             [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
           done
+          # Also expose startup files under the name clang actually searches (x86_64-linux-gnu).
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux-gnu/4.8
+          cp -a prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux-gnu/4.8/ 2>/dev/null || true
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64
           ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64/ 2>/dev/null || true
+          # Also expose system libs where clang (target x86_64-linux-gnu) searches.
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/usr/lib/x86_64-linux-gnu
+          ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/x86_64-linux-gnu
+          ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/x86_64-linux-gnu/ 2>/dev/null || true
           # gnu-suffixed tool names that clang (target x86_64-linux-gnu) looks up
           cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
           rm -f x86_64-linux-gnu-ld; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > x86_64-linux-gnu-ld; chmod +x x86_64-linux-gnu-ld
