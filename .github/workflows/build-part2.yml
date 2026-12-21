@@ -169,16 +169,8 @@ jobs:
           cp -a /usr/share/bison/. external/bison/data/ 2>/dev/null || true
           # scrypt: same as boringssl, build against the platform STL (no NDK prebuilt STLs).
           sed -i '/^ *sdk_version:/d' external/scrypt/Android.bp
-          clone external/gtest external/gtest
-          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/libdrm/Android.mk\ninclude bootable/recovery/minui/Android.mk\n' >> system/core/Android.mk
-          # gtest NDK modules need NDK STLs we do not have: drop them.
-          python3 - <<'PY'
-          import re
-          p = 'external/gtest/Android.bp'
-          s = open(p).read()
-          s = re.sub(r'cc_library_static \{.*?name: "libgtest[^"]*_ndk[^"]*",.*?\n\}\n', '', s, flags=re.S)
-          open(p, 'w').write(s)
-          PY
+          clone external/googletest external/googletest android-8.1.0_r1
+          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/libdrm/Android.mk\ninclude bootable/recovery/minui/Android.mk\ninclude external/googletest/Android.mk\n' >> system/core/Android.mk
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin
