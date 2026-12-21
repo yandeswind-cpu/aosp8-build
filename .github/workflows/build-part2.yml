@@ -147,7 +147,7 @@ jobs:
           open(p, 'w').write(s)
           PY
           clone system/tools/aidl system/tools/aidl android-8.1.0_r1
-          sed -i '/^%pure-parser$/d' system/tools/aidl/aidl_language_y.yy
+          sed -i 's/^%pure-parser$/%define api.pure full/' system/tools/aidl/aidl_language_y.yy
           clone system/tools/hidl system/tools/hidl android-8.1.0_r1
           clone system/extras system/extras android-8.1.0_r1
           clone external/zlib external/zlib android-8.1.0_r1
