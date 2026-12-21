@@ -223,12 +223,12 @@ jobs:
           clone external/llvm external/llvm android-8.1.0_r1
           clone external/jemalloc external/jemalloc android-8.1.0_r1
           clone external/libcxx external/libcxx android-8.1.0_r1
-          # libc++ host: let clang use system default libs (fix old toolchain mismatch).
+          # libc++ host: use system sysroot and libs (fix old toolchain mismatch).
           python3 - <<'PY2'
           p='external/libcxx/Android.bp'
           s=open(p).read()
-          s=s.replace('            ldflags: ["-nodefaultlibs"],
-            host_ldlibs: [', '            host_ldlibs: [')
+          s=s.replace('            ldflags: ["-nodefaultlibs"],\n            host_ldlibs: [',
+                      '            ldflags: ["-nodefaultlibs", "--sysroot=/"],\n            host_ldlibs: [\n                "-lc",\n                "-lgcc_s",')
           open(p,'w').write(s)
           PY2
           # libc++: disable host build (old toolchain incompatible with Ubuntu 22.04).
