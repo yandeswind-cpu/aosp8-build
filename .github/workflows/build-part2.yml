@@ -137,6 +137,10 @@ jobs:
           s=open(p).read()
           s=s.replace('cc_library {\n    name: "libbacktrace",', 'cc_library {\n    name: "libbacktrace",\n    enabled: false,')
           open(p,'w').write(s)
+          s=open(p).read()
+          for nm in ['libbacktrace_test','backtrace_test']:
+              s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
+          open(p,'w').write(s)
           p='system/core/libutils/Android.bp'
           s=open(p).read()
           s=s.replace('                "libbacktrace",\n', '')
