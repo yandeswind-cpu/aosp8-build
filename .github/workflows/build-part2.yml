@@ -177,6 +177,7 @@ jobs:
           clone system/libvintf system/libvintf android-8.1.0_r1
           clone system/libfmq system/libfmq android-8.1.0_r1
           clone external/libpng external/libpng android-8.1.0_r1
+          clone external/google-benchmark external/google-benchmark android-8.1.0_r1
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
           # bison/flex prebuilts expected by soong yacc/lex rules
