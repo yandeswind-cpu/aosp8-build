@@ -174,14 +174,8 @@ jobs:
           s=s.replace('                "libbacktrace",\n', '')
           open(p,'w').write(s)
           PY
-          # Disable adbd (depends on libdebuggerd_handler).
-          python3 - <<'PY'
-          p='system/core/adb/Android.bp'
-          s=open(p).read()
-          for nm in ['adbd']:
-              s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
-          open(p,'w').write(s)
-          PY
+          # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
+          rm -rf system/core/adb
           cat > system/core/libutils/CallStack.cpp <<'EOF'
           #include <utils/CallStack.h>
 
