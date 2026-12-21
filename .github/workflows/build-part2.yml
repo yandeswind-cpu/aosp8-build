@@ -86,6 +86,11 @@ jobs:
           sed -i 's/^HOST_CROSS_OS := windows/HOST_CROSS_OS :=/' build/core/envsetup.mk
           # Disable 32-bit host build (no 32-bit libs on runner).
           sed -i 's/  HOST_2ND_ARCH := x86/  HOST_2ND_ARCH :=/' build/core/envsetup.mk
+          python3 << 'PYGF'
+          p='build/core/combo/HOST_linux-x86_64.mk'
+          content='\n# $(1): The file to check\ndefine get-file-size\nstat --format "%s" "$(1)" | tr -d ' + chr(92) + chr(110) + '\nendef\n'
+          open(p,'a').write(content)
+          PYGF
           clone build/soong build/soong android-8.1.0_r1
           clone build/blueprint build/blueprint android-8.1.0_r1
           clone build/kati build/kati android-8.1.0_r1
