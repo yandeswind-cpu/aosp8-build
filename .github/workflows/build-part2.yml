@@ -223,6 +223,8 @@ jobs:
           clone external/llvm external/llvm android-8.1.0_r1
           clone external/jemalloc external/jemalloc android-8.1.0_r1
           clone external/libcxx external/libcxx android-8.1.0_r1
+          # libc++: disable host build (old toolchain incompatible with Ubuntu 22.04).
+          sed -i 's/host_supported: true,/host_supported: false,/' external/libcxx/Android.bp
           clone external/libcxxabi external/libcxxabi android-8.1.0_r1
           clone external/libunwind_llvm external/libunwind_llvm android-8.1.0_r1
           # No target libgcc.a in the fake gcc toolchain: use LLVM libunwind for x86/x86_64.
