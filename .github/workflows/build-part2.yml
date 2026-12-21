@@ -329,8 +329,11 @@ jobs:
           LOG="/tmp/${PART//\//_}-build.log"
           if [ "$PART" = "system/core" ]; then
             # Make-based external libs needed by system/core Android.mk modules (mmm cannot see them).
-            make -j2 libmdnssd libminijail libminui >> "$LOG" 2>&1
-            echo "deps_exit=$?"
+            make -j2 libmdnssd libminijail libminui > /tmp/deps.log 2>&1
+            de=$?
+            echo "deps_exit=$de"
+            if [ $de -ne 0 ]; then tail -n 40 /tmp/deps.log; fi
+            cat /tmp/deps.log >> "$LOG"
           fi
           # build the module
           mmm $TARGETS -j2 >> "$LOG" 2>&1
