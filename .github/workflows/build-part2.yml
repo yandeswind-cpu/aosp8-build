@@ -146,7 +146,6 @@ jobs:
           s = s.replace('        android_arm: {', ins + '        android_arm: {', 1)
           open(p, 'w').write(s)
           PY
-          clone system/tools/aidl system/tools/aidl android-8.1.0_r1
           clone system/tools/hidl system/tools/hidl android-8.1.0_r1
           clone system/extras system/extras android-8.1.0_r1
           clone external/zlib external/zlib android-8.1.0_r1
@@ -190,13 +189,11 @@ jobs:
           clone external/libunwind external/libunwind android-8.1.0_r1
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
-          # bison 3.0.4 built from source (apt bison 3.5 is incompatible with AOSP aidl grammar)
-          cd /tmp && rm -rf bison-3.0.4 && curl -sL https://ftp.gnu.org/gnu/bison/bison-3.0.4.tar.xz | tar xJ && cd bison-3.0.4 && ./configure --prefix=/tmp/bison304 >/tmp/bisoncfg.log 2>&1 && make -j2 >/tmp/bisonmake.log 2>&1 && make install >/tmp/bisoninst.log 2>&1; cd "$GITHUB_WORKSPACE"
           # bison/flex prebuilts expected by soong yacc/lex rules
           mkdir -p prebuilts/misc/linux-x86/bison prebuilts/misc/linux-x86/flex external/bison/data
-          ln -sf /tmp/bison304/bin/bison prebuilts/misc/linux-x86/bison/bison
+          ln -sf /usr/bin/bison prebuilts/misc/linux-x86/bison/bison
           ln -sf /usr/bin/flex prebuilts/misc/linux-x86/flex/flex-2.5.39
-          cp -a /tmp/bison304/share/bison/. external/bison/data/ 2>/dev/null || true
+          cp -a /usr/share/bison/. external/bison/data/ 2>/dev/null || true
           # scrypt: same as boringssl, build against the platform STL (no NDK prebuilt STLs).
           sed -i '/^ *sdk_version:/d' external/scrypt/Android.bp
           clone external/googletest external/googletest android-8.1.0_r1
