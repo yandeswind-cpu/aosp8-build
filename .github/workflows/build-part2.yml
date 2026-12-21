@@ -160,6 +160,13 @@ jobs:
           clone external/pcre external/pcre android-8.1.0_r1
           clone external/libdrm external/libdrm android-8.1.0_r1
           clone external/avb external/avb android-8.1.0_r1
+          clone system/gatekeeper system/gatekeeper android-8.1.0_r1
+          clone system/keymaster system/keymaster android-8.1.0_r1
+          clone system/security system/security android-8.1.0_r1
+          clone libnativehelper libnativehelper android-8.1.0_r1
+          clone hardware/interfaces hardware/interfaces android-8.1.0_r1
+          clone system/libvintf system/libvintf android-8.1.0_r1
+          clone system/libfmq system/libfmq android-8.1.0_r1
           clone external/libpng external/libpng android-8.1.0_r1
           # boringssl: build against the platform STL, not NDK prebuilts (not present).
           sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
