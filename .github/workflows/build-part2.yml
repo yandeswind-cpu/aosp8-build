@@ -177,6 +177,13 @@ jobs:
           clone external/compiler-rt external/compiler-rt android-8.1.0_r1
           # compiler-rt: use libunwind_llvm instead of NDK libunwindbacktrace.
           sed -i 's/libunwindbacktrace/libunwind_llvm/g' external/compiler-rt/Android.bp
+          # compiler-rt: drop unwind dep on host (linux) builds.
+          python3 - <<'PY2'
+          p='external/compiler-rt/Android.bp'
+          s=open(p).read()
+          s=s.replace('        linux: {\n            static_libs: ["libunwind_llvm"],\n            shared_libs: ["liblzma"],\n        },', '        linux: {\n            shared_libs: ["liblzma"],\n        },')
+          open(p,'w').write(s)
+          PY2
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
