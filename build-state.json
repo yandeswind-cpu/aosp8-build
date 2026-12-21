@@ -1,15 +1,31 @@
 {
   "tag": "android-8.1.0_r1",
   "release": "aosp8-parts",
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "parts": {
     "bionic": {
       "status": "success",
-      "run": 50649256277
+      "run": 50709967683,
+      "release": "aosp8-parts",
+      "assets": [
+        "aosp8-part-bionic.tar.gz",
+        "libc.so",
+        "libm.so",
+        "libdl.so",
+        "libc++.so",
+        "libstdc++.so",
+        "liblog.so",
+        "libbase.so",
+        "libc_malloc_debug.so",
+        "ld-android.so",
+        "libseccomp_policy.so"
+      ]
     },
     "system/core": {
-      "status": "success",
-      "run": 50489288937
+      "status": "failed",
+      "run": 50715474735,
+      "reason": "windows_x86_64 host build needs mingw toolchain (x86_64-w64-mingw32-ar)",
+      "fix": "disable HOST_CROSS_OS in build/core/envsetup.mk (pushed, not yet verified)"
     },
     "frameworks/base": {
       "status": "success",
@@ -35,5 +51,9 @@
       "status": "success",
       "run": 50494940503
     }
+  },
+  "actions_blocked": {
+    "since": "2026-12-21T02:55:00Z",
+    "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased"
   }
 }
