@@ -160,6 +160,8 @@ jobs:
           clone external/pcre external/pcre android-8.1.0_r1
           clone external/libdrm external/libdrm android-8.1.0_r1
           clone external/avb external/avb android-8.1.0_r1
+          clone external/protobuf external/protobuf android-8.1.0_r1
+          sed -i '/^ *sdk_version: /d' external/protobuf/Android.bp
           clone system/gatekeeper system/gatekeeper android-8.1.0_r1
           clone system/keymaster system/keymaster android-8.1.0_r1
           clone system/security system/security android-8.1.0_r1
