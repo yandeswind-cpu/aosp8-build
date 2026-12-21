@@ -183,7 +183,7 @@ jobs:
             for f in $(grep -rl '^ *sdk_version:' $d --include=Android.bp 2>/dev/null); do sed -i '/^ *sdk_version: /d' "$f"; done
           done
           sed -i '/name: "libnativehelper_compat_libc++",/a\    enabled: false,' libnativehelper/Android.bp
-          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/libdrm/Android.mk\ninclude bootable/recovery/minui/Android.mk\ninclude external/googletest/Android.mk\n' >> system/core/Android.mk
+          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/libdrm/Android.mk\ninclude bootable/recovery/minui/Android.mk\ninclude external/googletest/Android.mk\ninclude system/security/keystore/Android.mk\n' >> system/core/Android.mk
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin
