@@ -466,6 +466,7 @@ jobs:
           else
             TARGETS="$PART"
           fi
+          export HOST_2ND_ARCH=
           source build/envsetup.sh
           lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
           # Disable secondary (32-bit) arch build: halves build time and avoids 32-bit link errors.
@@ -480,7 +481,7 @@ jobs:
           echo "lunch_exit=$?" >> $GITHUB_OUTPUT
           LOG="/tmp/${PART//\//_}-build.log"
           # build the module
-          mmm $TARGETS -j2 >> "$LOG" 2>&1
+          mmm $TARGETS -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
           rc=$?
           echo "build_exit=$rc" >> $GITHUB_OUTPUT
           echo "logpath=/tmp/${PART//\//_}-build.log" >> $GITHUB_OUTPUT
