@@ -161,7 +161,13 @@ jobs:
           clone external/libdrm external/libdrm android-8.1.0_r1
           clone external/avb external/avb android-8.1.0_r1
           clone external/protobuf external/protobuf android-8.1.0_r1
-          sed -i '/^ *sdk_version: /d' external/protobuf/Android.bp
+          python3 - <<'PY'
+          p='external/protobuf/Android.bp'
+          s=open(p).read()
+          for name in ['libprotobuf-cpp-lite-ndk','libprotobuf-cpp-full-ndk','libprotobuf-cpp-full-ndk-gnustl-rtti']:
+              s=s.replace('    name: "%s",\n' % name, '    name: "%s",\n    enabled: false,\n' % name)
+          open(p,'w').write(s)
+          PY
           clone system/gatekeeper system/gatekeeper android-8.1.0_r1
           clone system/keymaster system/keymaster android-8.1.0_r1
           clone system/security system/security android-8.1.0_r1
