@@ -116,6 +116,14 @@ jobs:
           # Make aidl grammar compatible with bison 3.5: %pure-parser is unused with glr.cc skeleton;
           # use %glr-parser instead, which implies a pure GLR parser (bison 3.5 accepts).
           sed -i 's/^%pure-parser$/%glr-parser/' system/tools/aidl/aidl_language_y.yy
+          # Define YYSTYPE/YYLTYPE macros for flex bison-bridge (bison 3.5 glr.cc header omits them).
+          python3 - <<'PY'
+          p='system/tools/aidl/aidl_language_l.ll'
+          s=open(p).read()
+          if '#define YYSTYPE' not in s:
+              s=s.replace('#include "aidl_language_y.h"', '#include "aidl_language_y.h"\n#define YYSTYPE yy::parser::semantic_type\n#define YYLTYPE yy::parser::location_type')
+          open(p,'w').write(s)
+          PY
           python3 - <<'PY'
           p='system/core/adb/Android.bp'
           s=open(p).read()
