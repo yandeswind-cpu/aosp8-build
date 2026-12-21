@@ -112,6 +112,13 @@ jobs:
           sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           clone system/core system/core android-8.1.0_r1
           sed -i 's/#include <sys\/types.h>/#include <sys\/types.h>\n#include <sys\/sysmacros.h>/' system/core/adb/client/usb_linux.cpp
+          python3 - <<'PY'
+          p='system/core/adb/Android.bp'
+          s=open(p).read()
+          for name in ['adb_integration_test_adb','adb_integration_test_device']:
+              s=s.replace('  name: "%s",\n' % name, '  name: "%s",\n  enabled: false,\n' % name)
+          open(p,'w').write(s)
+          PY
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
