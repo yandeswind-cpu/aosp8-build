@@ -164,7 +164,7 @@ jobs:
           python3 - <<'PY'
           p='system/core/debuggerd/Android.bp'
           s=open(p).read()
-          for nm in ['crash_dump','debuggerd','tombstoned','debuggerd_test']:
+          for nm in ['crash_dump','debuggerd','tombstoned','debuggerd_test','libdebuggerd']:
               s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
           open(p,'w').write(s)
           p='system/core/libutils/Android.bp'
