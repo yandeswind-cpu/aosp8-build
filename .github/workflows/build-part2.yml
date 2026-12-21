@@ -208,6 +208,13 @@ jobs:
           cp -a /usr/share/bison/. external/bison/data/ 2>/dev/null || true
           # scrypt: same as boringssl, build against the platform STL (no NDK prebuilt STLs).
           sed -i '/^ *sdk_version:/d' external/scrypt/Android.bp
+          # libbacktrace: use glibc's ucontext_t on Linux (avoid typedef redefinition).
+          python3 - <<'PY'
+          p='system/core/libbacktrace/include/backtrace/Backtrace.h'
+          s=open(p).read()
+          s=s.replace('#else\nstruct ucontext;\ntypedef ucontext ucontext_t;\n', '#else\n#include <ucontext.h>\n')
+          open(p,'w').write(s)
+          PY
           clone external/googletest external/googletest android-8.1.0_r1
           # Same as external: build other parts with the platform STL (no NDK prebuilt STLs).
           for d in hardware system/gatekeeper system/keymaster system/security system/libvintf system/libfmq libnativehelper system/tools system/extras; do
