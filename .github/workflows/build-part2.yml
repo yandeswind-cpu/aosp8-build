@@ -112,6 +112,16 @@ jobs:
           sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           clone system/core system/core android-8.1.0_r1
           sed -i 's/#include <sys\/types.h>/#include <sys\/types.h>\n#include <sys\/sysmacros.h>/' system/core/adb/client/usb_linux.cpp
+          clone system/tools/aidl system/tools/aidl android-8.1.0_r1
+          # Make aidl grammar compatible with bison 3.5: drop unused api.pure, use lalr1.cc skeleton.
+          sed -i '/^%pure-parser$/d; s#%skeleton "glr.cc"#%skeleton "lalr1.cc"#' system/tools/aidl/aidl_language_y.yy
+          # Define YYSTYPE/YYLTYPE macros for flex bison-bridge (bison 3.5 C++ skeleton omits them).
+          python3 - <<'PY'
+          p='system/tools/aidl/aidl_language_l.ll'
+          s=open(p).read()
+          s=s.replace('#include "aidl_language_y.h"', '#include "aidl_language_y.h"\n#define YYSTYPE yy::parser::semantic_type\n#define YYLTYPE yy::parser::location_type')
+          open(p,'w').write(s)
+          PY
           python3 - <<'PY'
           p='system/core/adb/Android.bp'
           s=open(p).read()
