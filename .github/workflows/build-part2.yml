@@ -141,6 +141,9 @@ jobs:
           for nm in ['libbacktrace_test','backtrace_test']:
               s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
           open(p,'w').write(s)
+          s=open(p).read()
+          s=s.replace('    name: "libbacktrace_offline",\n', '    name: "libbacktrace_offline",\n    enabled: false,\n')
+          open(p,'w').write(s)
           # Disable debuggerd binaries (depend on libbacktrace).
           p='system/core/debuggerd/Android.bp'
           s=open(p).read()
