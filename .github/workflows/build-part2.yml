@@ -176,7 +176,6 @@ jobs:
           PY
           # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
           rm -rf system/core/adb
-          rm -rf system/extras/squashfs_utils
           python3 - <<'PY'
           import re
           p='system/core/libprocinfo/Android.bp'
@@ -303,6 +302,7 @@ jobs:
           open(p,'w').write(s)
           PY
           clone system/extras system/extras android-8.1.0_r1
+          rm -rf system/extras/squashfs_utils
           clone external/zlib external/zlib android-8.1.0_r1
           clone external/selinux external/selinux android-8.1.0_r1
           clone external/lzma external/lzma android-8.1.0_r1
