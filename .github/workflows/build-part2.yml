@@ -209,6 +209,7 @@ jobs:
           PY
           rm -rf system/core/debuggerd
           rm -rf system/core/fastboot
+          rm -f system/core/demangle/Android.mk
           cat > system/core/libutils/CallStack.cpp <<'EOF'
           #include <utils/CallStack.h>
 
