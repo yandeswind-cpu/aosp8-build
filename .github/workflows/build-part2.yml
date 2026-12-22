@@ -177,6 +177,13 @@ jobs:
           # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
           rm -rf system/core/adb
           rm -rf system/vold
+          # Remove vold dependency from libfs_mgr.
+          python3 - <<'PY'
+          p='system/core/fs_mgr/Android.bp'
+          s=open(p).read()
+          s=s.replace('"vold",\n', '')
+          open(p,'w').write(s)
+          PY
           rm -rf system/core/debuggerd
           rm -rf system/core/fastboot
           cat > system/core/libutils/CallStack.cpp <<'EOF'
