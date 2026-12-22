@@ -181,7 +181,7 @@ jobs:
           python3 - <<'PY'
           p='system/core/fs_mgr/Android.bp'
           s=open(p).read()
-          s=s.replace('"vold",\n', '')
+          s='\n'.join([x for x in s.splitlines() if 'vold' not in x])+'\n'
           open(p,'w').write(s)
           PY
           rm -rf system/core/debuggerd
