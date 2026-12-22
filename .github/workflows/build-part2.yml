@@ -290,7 +290,7 @@ jobs:
           python3 - <<'PY'
           p='system/tools/hidl/Android.bp'
           s=open(p).read()
-          s=s.replace('cc_binary {\n    name: "hidl-gen",', 'cc_binary {\n    name: "hidl-gen",\n    enabled: false,')
+          s=s.replace('cc_binary_host {\n    name: "hidl-gen",', 'cc_binary_host {\n    name: "hidl-gen",\n    enabled: false,')
           open(p,'w').write(s)
           PY
           # Fix hidl bison.
