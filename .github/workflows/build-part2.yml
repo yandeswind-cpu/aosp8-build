@@ -131,13 +131,6 @@ jobs:
               s=s.replace('#include "aidl_language_y.h"', '#include "aidl_language_y.h"\n#define YYSTYPE yy::parser::semantic_type\n#define YYLTYPE yy::parser::location_type')
           open(p,'w').write(s)
           PY
-          # Fix hidl bison.
-          python3 - <<'PY'
-          p='system/tools/hidl/hidl-gen_y.yy'
-          s=open(p).read()
-          s=s.replace('%pure-parser', '%glr-parser')
-          open(p,'w').write(s)
-          PY
           python3 - <<'PY'
           p='system/core/adb/Android.bp'
           s=open(p).read()
@@ -283,6 +276,13 @@ jobs:
           open(p, 'w').write(s)
           PY
           clone system/tools/hidl system/tools/hidl android-8.1.0_r1
+          # Fix hidl bison.
+          python3 - <<'PY'
+          p='system/tools/hidl/hidl-gen_y.yy'
+          s=open(p).read()
+          s=s.replace('%pure-parser', '%glr-parser')
+          open(p,'w').write(s)
+          PY
           clone system/extras system/extras android-8.1.0_r1
           clone external/zlib external/zlib android-8.1.0_r1
           clone external/selinux external/selinux android-8.1.0_r1
