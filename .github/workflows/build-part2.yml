@@ -232,7 +232,7 @@ jobs:
           python3 - <<'PY2'
           p='external/compiler-rt/Android.bp'
           s=open(p).read()
-          s=s.replace('        linux: {\n            static_libs: ["libunwind_llvm"],\n            shared_libs: ["liblzma"],\n        },', '        linux: {\n            shared_libs: ["liblzma"],\n        },')
+          s=s.replace('        linux: {\n            static_libs: ["libunwind_llvm"],\n            shared_libs: ["liblzma"],\n        },', '        linux: {\n        },')
           open(p,'w').write(s)
           PY2
           # compiler-rt: build as platform (not NDK) to match libunwind_llvm.
