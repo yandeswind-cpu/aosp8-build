@@ -302,13 +302,7 @@ jobs:
           open(p,'w').write(s)
           PY
           clone system/extras system/extras android-8.1.0_r1
-          # Remove squashfs-tools dependency from libsquashfs_utils.
-          python3 - <<'PY'
-          p='system/extras/squashfs_utils/Android.bp'
-          s=open(p).read()
-          s='\n'.join([x for x in s.splitlines() if 'squashfs-tools' not in x])+'\n'
-          open(p,'w').write(s)
-          PY
+          clone external/squashfs-tools external/squashfs-tools android-8.1.0_r1
           clone external/zlib external/zlib android-8.1.0_r1
           clone external/selinux external/selinux android-8.1.0_r1
           clone external/lzma external/lzma android-8.1.0_r1
