@@ -176,6 +176,7 @@ jobs:
           PY
           # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
           rm -rf system/core/adb
+          rm -rf system/extras/squashfs_utils
           python3 - <<'PY'
           import re
           p='system/core/libprocinfo/Android.bp'
