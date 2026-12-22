@@ -177,6 +177,13 @@ jobs:
           # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
           rm -rf system/core/adb
           rm -rf system/vold
+          # Provide stub cryptfs.h for fs_mgr (only CRYPT_FOOTER_OFFSET needed).
+          cat > system/core/fs_mgr/cryptfs.h <<'EOF'
+          #ifndef CRYPTFS_H
+          #define CRYPTFS_H
+          #define CRYPT_FOOTER_OFFSET 0x4000
+          #endif
+          EOF
           # Remove vold dependency from libfs_mgr.
           python3 - <<'PY'
           p='system/core/fs_mgr/Android.bp'
