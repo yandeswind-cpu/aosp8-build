@@ -176,6 +176,13 @@ jobs:
           PY
           # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
           rm -rf system/core/adb
+          python3 - <<'PY'
+          import re
+          p='system/core/libprocinfo/Android.bp'
+          s=open(p).read()
+          s=s.replace('cc_test {\n    name: "libprocinfo_test",', 'cc_test {\n    name: "libprocinfo_test",\n    enabled: false,')
+          open(p,'w').write(s)
+          PY
           rm -rf system/core/libnativeloader
           rm -rf system/core/libnativebridge
           rm -rf system/core/libunwindstack
