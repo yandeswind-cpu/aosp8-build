@@ -373,7 +373,7 @@ jobs:
           s=s.replace('LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated $(minijailCommonLibraries)', 'LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated\nLOCAL_STATIC_LIBRARIES := $(minijailCommonLibraries)')
           open(p,'w').write(s)
           PY2
-          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/libdrm/Android.mk\ninclude bootable/recovery/minui/Android.mk\ninclude external/googletest/Android.mk\ninclude system/security/keystore/Android.mk\n' >> system/core/Android.mk
+          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/googletest/Android.mk\ninclude system/security/keystore/Android.mk\n' >> system/core/Android.mk
           # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
           # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
           mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin
