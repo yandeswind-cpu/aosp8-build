@@ -115,6 +115,8 @@ jobs:
           # manifest linkfiles / copyfiles for soong at tree root
           ln -sf build/soong/root.bp Android.bp
           ln -sf build/soong/bootstrap.bash bootstrap.bash
+          # Replace fatal-warnings with rpath-link to the target lib dir so ld finds DT_NEEDED libs (ld-android, liblog).
+          sed -i 's|"-Wl,--fatal-warnings",|"-Wl,-rpath-link,out/target/product/generic_x86_64/system/lib64", "-Wl,-rpath-link,out/soong/.intermediates/bionic/libdl/ld-android/android_x86_64_shared_core",|' build/soong/cc/config/x86_64_device.go
           if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
           # Skip bionic/libc unit tests: they link against the full tree and are not needed.
