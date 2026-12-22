@@ -176,6 +176,7 @@ jobs:
           PY
           # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
           rm -rf system/core/adb
+          rm -rf system/core/libunwindstack
           rm -rf system/vold
           # Provide stub cryptfs.h for fs_mgr (only CRYPT_FOOTER_OFFSET needed).
           cat > system/core/fs_mgr/cryptfs.h <<'EOF'
