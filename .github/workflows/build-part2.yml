@@ -211,6 +211,7 @@ jobs:
           rm -rf system/core/fastboot
           rm -f system/core/demangle/Android.mk
           rm -f system/core/fs_mgr/Android.mk
+          rm -f system/core/init/Android.mk
           cat > system/core/libutils/CallStack.cpp <<'EOF'
           #include <utils/CallStack.h>
 
