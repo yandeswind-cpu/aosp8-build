@@ -286,6 +286,13 @@ jobs:
           open(p, 'w').write(s)
           PY
           clone system/tools/hidl system/tools/hidl android-8.1.0_r1
+          # Disable hidl-gen binary (needs host openssl).
+          python3 - <<'PY'
+          p='system/tools/hidl/Android.bp'
+          s=open(p).read()
+          s=s.replace('cc_binary {\n    name: "hidl-gen",', 'cc_binary {\n    name: "hidl-gen",\n    enabled: false,')
+          open(p,'w').write(s)
+          PY
           # Fix hidl bison.
           python3 - <<'PY'
           p='system/tools/hidl/hidl-gen_y.yy'
