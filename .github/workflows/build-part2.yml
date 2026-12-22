@@ -361,6 +361,7 @@ jobs:
           open(p,'w').write(s)
           PY
           clone external/googletest external/googletest android-8.1.0_r1
+          clone external/safe-iop external/safe-iop android-8.1.0_r1
           # Same as external: build other parts with the platform STL (no NDK prebuilt STLs).
           for d in hardware system/gatekeeper system/keymaster system/security system/libvintf system/libfmq libnativehelper system/tools system/extras; do
             for f in $(grep -rl '^ *sdk_version:' $d --include=Android.bp 2>/dev/null); do sed -i '/^ *sdk_version: /d' "$f"; done
