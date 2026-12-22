@@ -283,6 +283,14 @@ jobs:
           s=s.replace('%pure-parser', '%glr-parser')
           open(p,'w').write(s)
           PY
+          # Define YYSTYPE/YYLTYPE macros for hidl flex (bison 3.5).
+          python3 - <<'PY'
+          p='system/tools/hidl/hidl-gen_l.ll'
+          s=open(p).read()
+          if '#define YYSTYPE' not in s:
+              s=s.replace('#include "hidl-gen_y.h"', '#include "hidl-gen_y.h"\n#define YYSTYPE yy::parser::semantic_type\n#define YYLTYPE yy::parser::location_type')
+          open(p,'w').write(s)
+          PY
           clone system/extras system/extras android-8.1.0_r1
           clone external/zlib external/zlib android-8.1.0_r1
           clone external/selinux external/selinux android-8.1.0_r1
