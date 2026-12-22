@@ -54,10 +54,12 @@ jobs:
       - name: Install build deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends git python3 make gcc g++ libc6-dev libc6-dev-i386 libncurses6 libncurses-dev bison flex llvm mingw-w64
+          sudo apt-get install -y --no-install-recommends git python3 make gcc g++ libc6-dev libc6-dev-i386 libncurses6 libncurses-dev bison flex llvm mingw-w64 libssl-dev
           # clang 8 (prebuilt) links against libncurses.so.5; map to v6.
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libncurses.so.5 2>/dev/null || true
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 2>/dev/null || true
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libcrypto.so /usr/lib/x86_64-linux-gnu/libcrypto-host.so
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libssl.so /usr/lib/x86_64-linux-gnu/libssl-host.so
 
       - name: Clone AOSP parts (shallow)
         env:
@@ -286,13 +288,6 @@ jobs:
           open(p, 'w').write(s)
           PY
           clone system/tools/hidl system/tools/hidl android-8.1.0_r1
-          # Disable hidl-gen binary (needs host openssl).
-          python3 - <<'PY'
-          p='system/tools/hidl/Android.bp'
-          s=open(p).read()
-          s=s.replace('cc_binary_host {\n    name: "hidl-gen",', 'cc_binary_host {\n    name: "hidl-gen",\n    enabled: false,')
-          open(p,'w').write(s)
-          PY
           # Fix hidl bison.
           python3 - <<'PY'
           p='system/tools/hidl/hidl-gen_y.yy'
