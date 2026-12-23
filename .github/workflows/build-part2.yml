@@ -212,6 +212,13 @@ jobs:
           rm -f system/core/demangle/Android.mk
           rm -f system/core/fs_mgr/Android.mk
           rm -f system/core/init/Android.mk
+          # libmemunreachable links libc_malloc_debug_backtrace static lib; provide unwind symbols.
+          python3 - <<'PY'
+          p='system/core/libmemunreachable/Android.bp'
+          s=open(p).read()
+          s=s.replace('    static_libs: [\n        "libc_malloc_debug_backtrace",\n    ],', '    static_libs: [\n        "libc_malloc_debug_backtrace",\n        "libunwind_llvm",\n    ],')
+          open(p,'w').write(s)
+          PY
           cat > system/core/libutils/CallStack.cpp <<'EOF'
           #include <utils/CallStack.h>
 
