@@ -221,12 +221,8 @@ jobs:
           python3 - <<'PY'
           p='system/core/fs_mgr/Android.mk'
           s=open(p).read()
-          # remove any earlier insertion
-          s=s.replace('LOCAL_STATIC_LIBRARIES := libfs_mgr \\\n    libunwind_llvm \\\n', 'LOCAL_STATIC_LIBRARIES := libfs_mgr \\\n')
-          # add libunwind_llvm at the END (after libc++_static's unwind needs) -> link order
-          s=s.replace('    libz \\\n    libselinux\n', '    libz \\\n    libselinux \\\n    libunwind_llvm\n')
-          # Link libunwind_llvm AFTER libc++_static (LDFLAGS comes after ALL_STATIC_LIBRARIES) to resolve _Unwind_Resume.
-          s=s.replace('LOCAL_CXX_STL := libc++_static\n', 'LOCAL_CXX_STL := libc++_static\nLOCAL_LDFLAGS := out/target/product/generic_x86_64/obj/STATIC_LIBRARIES/libunwind_llvm_intermediates/libunwind_llvm.a\n')
+          # Use whole-archive so all unwind symbols are pulled regardless of link order.
+          s=s.replace('LOCAL_MODULE:= fs_mgr\n', 'LOCAL_MODULE:= fs_mgr\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n')
           open(p,'w').write(s)
           PY
           rm -f system/core/init/Android.mk
