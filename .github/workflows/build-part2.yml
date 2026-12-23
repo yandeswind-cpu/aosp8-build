@@ -185,8 +185,7 @@ jobs:
           s=s.replace('                "libbacktrace",\n', '')
           open(p,'w').write(s)
           PY
-          # Disable adbd (depends on libdebuggerd_handler) by removing the module dir.
-          rm -rf system/core/adb
+          # adb restored: keep integration tests disabled (patched in Android.bp).
           rm -rf system/core/healthd
           sed -i 's/^subdirs = \["tests"\]$/subdirs = []/' system/core/libcutils/Android.bp
           python3 - <<'PY'
