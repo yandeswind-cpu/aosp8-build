@@ -67,6 +67,15 @@
     "build": {
       "status": "success",
       "run": 50494940503
+    },
+    "frameworks/native/cmds/servicemanager": {
+      "status": "success",
+      "run": 51261531136,
+      "release": "aosp8-parts",
+      "assets": [
+        "aosp8-part-frameworks_native_cmds_servicemanager.tar.gz",
+        "servicemanager"
+      ]
     }
   },
   "actions_blocked": {
