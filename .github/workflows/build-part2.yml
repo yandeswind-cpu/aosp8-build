@@ -219,6 +219,7 @@ jobs:
           rm -f system/core/demangle/Android.mk
           rm -f system/core/fs_mgr/Android.mk
           rm -f system/core/init/Android.mk
+          sed -i 's/cflags: \["-fvisibility=protected"\],/cflags: [],/' system/core/libutils/Android.bp
           # libmemunreachable links libc_malloc_debug_backtrace static lib; provide unwind symbols.
           python3 - <<'PY'
           p='system/core/libmemunreachable/Android.bp'
