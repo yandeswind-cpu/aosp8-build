@@ -149,20 +149,8 @@ jobs:
               s=s.replace('  name: "%s",\n' % name, '  name: "%s",\n  enabled: false,\n' % name)
           open(p,'w').write(s)
           PY
-          # Disable libbacktrace (depends on libunwind/NDK) and its use in libutils.
-          python3 - <<'PY'
-          p='system/core/libbacktrace/Android.bp'
-          s=open(p).read()
-          s=s.replace('cc_library {\n    name: "libbacktrace",', 'cc_library {\n    name: "libbacktrace",\n    enabled: false,')
-          open(p,'w').write(s)
-          s=open(p).read()
-          for nm in ['libbacktrace_test','backtrace_test']:
-              s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
-          open(p,'w').write(s)
-          s=open(p).read()
-          s=s.replace('    name: "libbacktrace_offline",\n', '    name: "libbacktrace_offline",\n    enabled: false,\n')
-          open(p,'w').write(s)
-          PY
+          # libbacktrace restored: needs external/libunwind (cloned below).
+          clone external/libunwind external/libunwind android-8.1.0_r1
           # Disable libbinderwrapper (depends on external/libchrome).
           python3 - <<'PY2'
           p='system/core/libbinderwrapper/Android.bp'
@@ -171,21 +159,6 @@ jobs:
           s=s.replace('cc_library_static {\n    name: "libbinderwrapper_test_support",', 'cc_library_static {\n    name: "libbinderwrapper_test_support",\n    enabled: false,')
           open(p,'w').write(s)
           PY2
-          # Disable debuggerd binaries (depend on libbacktrace).
-          python3 - <<'PY'
-          p='system/core/debuggerd/Android.bp'
-          s=open(p).read()
-          for nm in ['crash_dump','debuggerd','tombstoned','debuggerd_test','libdebuggerd','libdebuggerd_handler','libdebuggerd_handler_core','libdebuggerd_client']:
-              s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
-          open(p,'w').write(s)
-          PY
-          python3 - <<'PY'
-          p='system/core/libutils/Android.bp'
-          s=open(p).read()
-          s=s.replace('                "libbacktrace",\n', '')
-          open(p,'w').write(s)
-          PY
-          # adb restored: keep integration tests disabled (patched in Android.bp).
           rm -rf system/core/healthd
           sed -i 's/^subdirs = \["tests"\]$/subdirs = []/' system/core/libcutils/Android.bp
           python3 - <<'PY'
@@ -213,7 +186,6 @@ jobs:
           s='\n'.join([x for x in s.splitlines() if 'vold' not in x])+'\n'
           open(p,'w').write(s)
           PY
-          rm -rf system/core/debuggerd
           rm -rf system/core/fastboot
           rm -f system/core/demangle/Android.mk
           # fs_mgr: static executable needs unwind symbols; use libunwind_llvm (libgcc.a is empty in our toolchain).
