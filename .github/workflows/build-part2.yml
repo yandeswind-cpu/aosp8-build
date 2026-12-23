@@ -217,7 +217,13 @@ jobs:
           rm -rf system/core/debuggerd
           rm -rf system/core/fastboot
           rm -f system/core/demangle/Android.mk
-          # fs_mgr Android.mk restored (was disabled); build errors to be fixed iteratively.
+          # fs_mgr: static executable needs unwind symbols; use libunwind_llvm (libgcc.a is empty in our toolchain).
+          python3 - <<'PY'
+          p='system/core/fs_mgr/Android.mk'
+          s=open(p).read()
+          s=s.replace('LOCAL_STATIC_LIBRARIES := libfs_mgr \\\n', 'LOCAL_STATIC_LIBRARIES := libfs_mgr \\\n    libunwind_llvm \\\n')
+          open(p,'w').write(s)
+          PY
           rm -f system/core/init/Android.mk
           sed -i 's/cflags: \["-fvisibility=protected"\],/cflags: [],/' system/core/libutils/Android.bp
           # libmemunreachable links libc_malloc_debug_backtrace static lib; provide unwind symbols.
