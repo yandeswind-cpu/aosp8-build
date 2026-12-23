@@ -1,7 +1,7 @@
 {
   "tag": "android-8.1.0_r1",
   "release": "aosp8-parts",
-  "updated": "2026-12-21",
+  "updated": "2026-12-23",
   "parts": {
     "bionic": {
       "status": "success",
@@ -22,10 +22,27 @@
       ]
     },
     "system/core": {
-      "status": "failed",
-      "run": 50715474735,
-      "reason": "windows_x86_64 host build needs mingw toolchain (x86_64-w64-mingw32-ar)",
-      "fix": "disable HOST_CROSS_OS in build/core/envsetup.mk (pushed, not yet verified)"
+      "status": "success",
+      "run": 51253568952,
+      "release": "aosp8-parts",
+      "assets": [
+        "aosp8-part-system_core.tar.gz",
+        "libbase.so",
+        "libcutils.so",
+        "libutils.so",
+        "liblog.so",
+        "libselinux.so",
+        "libhardware.so",
+        "libbinder.so",
+        "libhidlbase.so",
+        "libmemunreachable.so",
+        "libprocessgroup.so",
+        "logd",
+        "logcat",
+        "toolbox",
+        "lmkd",
+        "servicemanager"
+      ]
     },
     "frameworks/base": {
       "status": "success",
