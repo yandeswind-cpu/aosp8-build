@@ -217,7 +217,7 @@ jobs:
           rm -rf system/core/debuggerd
           rm -rf system/core/fastboot
           rm -f system/core/demangle/Android.mk
-          rm -f system/core/fs_mgr/Android.mk
+          # fs_mgr Android.mk restored (was disabled); build errors to be fixed iteratively.
           rm -f system/core/init/Android.mk
           sed -i 's/cflags: \["-fvisibility=protected"\],/cflags: [],/' system/core/libutils/Android.bp
           # libmemunreachable links libc_malloc_debug_backtrace static lib; provide unwind symbols.
