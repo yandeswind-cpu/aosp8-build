@@ -221,7 +221,10 @@ jobs:
           python3 - <<'PY'
           p='system/core/fs_mgr/Android.mk'
           s=open(p).read()
-          s=s.replace('LOCAL_STATIC_LIBRARIES := libfs_mgr \\\n', 'LOCAL_STATIC_LIBRARIES := libfs_mgr \\\n    libunwind_llvm \\\n')
+          # remove any earlier insertion
+          s=s.replace('LOCAL_STATIC_LIBRARIES := libfs_mgr \\\n    libunwind_llvm \\\n', 'LOCAL_STATIC_LIBRARIES := libfs_mgr \\\n')
+          # add libunwind_llvm at the END (after libc++_static's unwind needs) -> link order
+          s=s.replace('    libz \\\n    libselinux\n', '    libz \\\n    libselinux \\\n    libunwind_llvm\n')
           open(p,'w').write(s)
           PY
           rm -f system/core/init/Android.mk
