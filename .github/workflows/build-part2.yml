@@ -125,6 +125,7 @@ jobs:
           EOF
           sed -i 's|    "bionic/ether_aton.c",|    "bionic/emutls_wrapper.c",\n    "bionic/ether_aton.c",|' bionic/libc/Android.bp
           sed -i 's|    __cxa_thread_atexit_impl; # introduced=23|    __cxa_thread_atexit_impl; # introduced=23\n    __emutls_get_address;|' bionic/libc/libc.map.txt
+          sed -i 's|    __cxa_thread_atexit_impl; # introduced=23|    __cxa_thread_atexit_impl; # introduced=23\n    __emutls_get_address;|' bionic/libc/libc.x86_64.map
           # Skip bionic/libc unit tests: they link against the full tree and are not needed.
           sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           clone system/core system/core android-8.1.0_r1
