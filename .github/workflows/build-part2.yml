@@ -119,6 +119,12 @@ jobs:
           sed -i 's|"-Wl,--fatal-warnings",|"-Wl,-rpath-link,out/target/product/generic_x86_64/system/lib64", "-Wl,-rpath-link,out/soong/.intermediates/bionic/libdl/ld-android/android_x86_64_shared_core", "-Wl,--allow-shlib-undefined",|' build/soong/cc/config/x86_64_device.go
           if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
           clone bionic bionic android-8.1.0_r1
+          # bionic 8.1 relies on emulated TLS; provide __emutls_get_address from compiler-rt.
+          cat > bionic/libc/bionic/emutls_wrapper.c <<'EOF'
+          #include "../../../external/compiler-rt/lib/builtins/emutls.c"
+          EOF
+          sed -i 's|    "bionic/ether_aton.c",|    "bionic/emutls_wrapper.c",\n    "bionic/ether_aton.c",|' bionic/libc/Android.bp
+          sed -i 's|    __cxa_thread_atexit_impl; # introduced=23|    __cxa_thread_atexit_impl; # introduced=23\n    __emutls_get_address;|' bionic/libc/libc.map.txt
           # Skip bionic/libc unit tests: they link against the full tree and are not needed.
           sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           clone system/core system/core android-8.1.0_r1
