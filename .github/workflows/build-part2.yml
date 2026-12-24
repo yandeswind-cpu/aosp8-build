@@ -386,7 +386,7 @@ jobs:
                       'LOCAL_WHOLE_STATIC_LIBRARIES :=\n', 1)
           s=s.replace('LOCAL_STATIC_LIBRARIES := \\\n    libpng \\\n    libbase\n',
                       'LOCAL_STATIC_LIBRARIES := \\\n    libpng \\\n    libbase \\\n    libadf \\\n    libdrm_platform \
-    libsync_recovery\n', 1)
+                      libsync_recovery\n', 1)
           open(p,'w').write(s)
           PY2
           clone external/pcre external/pcre android-8.1.0_r1
