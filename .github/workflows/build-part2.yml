@@ -301,6 +301,14 @@ jobs:
           ins = '        android_x86: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_x86_64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n'
           s = s.replace('        android_arm: {', ins + '        android_arm: {', 1)
           open(p, 'w').write(s)
+          # libc++_static: pull unwind symbols on android (libgcc.a is empty in our toolchain).
+          python3 - <<'PY'
+          p='external/libcxx/Android.bp'
+          s=open(p).read()
+          old='        linux_bionic: {\n            enabled: true,\n        },\n'
+          new='        linux_bionic: {\n            enabled: true,\n        },\n        android: {\n            static_libs: ["libunwind_llvm"],\n        },\n'
+          s=s.replace(old,new,1)
+          open(p,'w').write(s)
           PY
           clone system/tools/hidl system/tools/hidl android-8.1.0_r1
           # Fix hidl bison.
