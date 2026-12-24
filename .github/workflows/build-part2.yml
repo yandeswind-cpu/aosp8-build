@@ -132,13 +132,21 @@ jobs:
           # healthd: minui no longer bundles libs; link them and unwind explicitly.
           python3 - <<'PY2'
           p='system/core/healthd/Android.mk'
-          s=open(p).read()
-          s=s.replace('LOCAL_STATIC_LIBRARIES := \\\n\tlibminui \\\n\tlibbase\n',
-                      'LOCAL_STATIC_LIBRARIES := \\\n\tlibminui \\\n\tlibbase \\\n\tlibdrm_platform\n', 1)
-          s=s.replace('    libminui \\\n', '    libminui \\\n    libadf \\\n    libdrm_platform \\\n    libsync_recovery \\\n', 1)
+          lines=open(p).read().splitlines(keepends=True)
+          out=[]
+          for line in lines:
+              out.append(line)
+              if line.startswith('    ') and line.strip()=='libminui \\':
+                  out.append('    libadf \\\n')
+                  out.append('    libdrm_platform \\\n')
+                  out.append('    libsync_recovery \\\n')
+          s=''.join(out)
+          s=s.replace('\tlibminui \\\n\tlibbase\n',
+                      '\tlibminui \\\n\tlibbase \\\n\tlibdrm_platform\n', 1)
           s=s.replace('LOCAL_MODULE := charger\n',
                       'LOCAL_MODULE := charger\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n', 1)
           open(p,'w').write(s)
+          print('done')
           PY2
           # debuggerd static_crasher: pull unwind symbols for libc++_static.
           python3 - <<'PY2'
