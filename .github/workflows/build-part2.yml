@@ -197,7 +197,6 @@ jobs:
           s=s.replace('cc_library_static {\n    name: "libbinderwrapper_test_support",', 'cc_library_static {\n    name: "libbinderwrapper_test_support",\n    enabled: false,')
           open(p,'w').write(s)
           PY2
-          rm -rf system/core/healthd
           sed -i 's/^subdirs = \["tests"\]$/subdirs = []/' system/core/libcutils/Android.bp
           python3 - <<'PY'
           import re
