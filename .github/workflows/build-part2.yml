@@ -163,7 +163,7 @@ jobs:
           python3 - <<'PY2'
           p='external/libunwind/include/compiler.h'
           s=open(p).read()
-          s=s.replace('#  define PROTECTED\t__attribute__((visibility ("protected")))', '#  define PROTECTED\t__attribute__((visibility ("hidden")))')
+          s=s.replace('#  define PROTECTED\t__attribute__((visibility ("protected")))', '#  define PROTECTED')
           open(p,'w').write(s)
           PY2
           python3 - <<'PY'
