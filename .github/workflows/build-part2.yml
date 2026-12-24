@@ -157,6 +157,15 @@ jobs:
           s=s.replace('    sdk_version: "21",\n', '')
           open(p,'w').write(s)
           PY
+          # Disable libbacktrace tests (not needed; avoid host link failures).
+          python3 - <<'PY'
+          p='system/core/libbacktrace/Android.bp'
+          s=open(p).read()
+          for nm in ['libbacktrace_test','backtrace_test']:
+              s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
+          s=s.replace('    name: "libbacktrace_offline",\n', '    name: "libbacktrace_offline",\n    enabled: false,\n') if False else s
+          open(p,'w').write(s)
+          PY
           # Disable libbinderwrapper (depends on external/libchrome).
           python3 - <<'PY2'
           p='system/core/libbinderwrapper/Android.bp'
