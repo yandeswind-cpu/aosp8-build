@@ -159,6 +159,13 @@ jobs:
           PY
           # Restore libbacktrace + debuggerd + adb: clone external/libunwind and make it platform (remove sdk_version) so it can depend on liblzma.
           clone external/libunwind external/libunwind android-8.1.0_r1
+          # libunwind: protected visibility breaks shared link on this toolchain.
+          python3 - <<'PY2'
+          p='external/libunwind/include/compiler.h'
+          s=open(p).read()
+          s=s.replace('#  define PROTECTED\t__attribute__((visibility ("protected")))', '#  define PROTECTED\t__attribute__((visibility ("hidden")))')
+          open(p,'w').write(s)
+          PY2
           python3 - <<'PY'
           p='external/libunwind/Android.bp'
           s=open(p).read()
