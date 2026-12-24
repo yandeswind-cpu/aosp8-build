@@ -398,6 +398,13 @@ jobs:
             for f in $(grep -rl '^ *sdk_version:' $d --include=Android.bp 2>/dev/null); do sed -i '/^ *sdk_version: /d' "$f"; done
           done
           sed -i '/name: "libnativehelper_compat_libc++",/a\    enabled: false,' libnativehelper/Android.bp
+          # libnativehelper: protected visibility breaks shared link on this toolchain.
+          python3 - <<'PY2'
+          p='libnativehelper/Android.bp'
+          s=open(p).read()
+          s=s.replace('        "-fvisibility=protected",\n', '')
+          open(p,'w').write(s)
+          PY2
           # Fix minijail build with soong-built libcap: avoid whole-static archive path issue.
           # minijail: use libcap as a normal static lib (not whole) to avoid soong/make path mismatch.
           python3 - <<'PY2'
