@@ -133,7 +133,8 @@ jobs:
           python3 - <<'PY2'
           p='system/core/debuggerd/crasher/Android.bp'
           s=open(p).read()
-          s=s.replace('        "libdebuggerd_handler",\n', '        "libdebuggerd_handler",\n        "libunwind_llvm",\n', 1)
+          s=s.replace('        "libdebuggerd_handler",\n        "libunwind_llvm",\n', '        "libdebuggerd_handler",\n', 1)
+          s=s.replace('    static_executable: true,\n', '    static_executable: true,\n    whole_static_libs: [ "libunwind_llvm" ],\n', 1)
           open(p,'w').write(s)
           PY2
           sed -i 's/#include <sys\/types.h>/#include <sys\/types.h>\n#include <sys\/sysmacros.h>/' system/core/adb/client/usb_linux.cpp
