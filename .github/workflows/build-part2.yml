@@ -301,6 +301,7 @@ jobs:
           ins = '        android_x86: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_x86_64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n'
           s = s.replace('        android_arm: {', ins + '        android_arm: {', 1)
           open(p, 'w').write(s)
+          PY
           # libc++_static: pull unwind symbols on android (libgcc.a is empty in our toolchain).
           python3 - <<'PY'
           p='external/libcxx/Android.bp'
