@@ -129,14 +129,17 @@ jobs:
           # Skip bionic/libc unit tests: they link against the full tree and are not needed.
           sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           clone system/core system/core android-8.1.0_r1
-          # healthd: minui no longer bundles libdrm_platform; link it explicitly.
+          # healthd: minui no longer bundles libs; link them and unwind explicitly.
           python3 - <<'PY2'
           p='system/core/healthd/Android.mk'
           s=open(p).read()
           s=s.replace('LOCAL_STATIC_LIBRARIES := \\\n\tlibminui \\\n\tlibbase\n',
                       'LOCAL_STATIC_LIBRARIES := \\\n\tlibminui \\\n\tlibbase \\\n\tlibdrm_platform\n', 1)
           s=s.replace('    libminui \\\n    libpng \\\n    libz \\\n',
-                      '    libminui \\\n    libdrm_platform \\\n    libpng \\\n    libz \\\n', 1)
+                      '    libminui \\\n    libadf \\\n    libdrm_platform \\\n    libsync_recovery \\\n    libpng \\\n    libz \\\n', 1)
+          # force-static charger needs unwind symbols
+          s=s.replace('LOCAL_MODULE := charger\n',
+                      'LOCAL_MODULE := charger\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n', 1)
           open(p,'w').write(s)
           PY2
           # debuggerd static_crasher: pull unwind symbols for libc++_static.
