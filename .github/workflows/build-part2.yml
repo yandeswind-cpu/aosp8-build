@@ -135,9 +135,7 @@ jobs:
           s=open(p).read()
           s=s.replace('LOCAL_STATIC_LIBRARIES := \\\n\tlibminui \\\n\tlibbase\n',
                       'LOCAL_STATIC_LIBRARIES := \\\n\tlibminui \\\n\tlibbase \\\n\tlibdrm_platform\n', 1)
-          s=s.replace('    libminui \\\n    libpng \\\n    libz \\\n',
-                      '    libminui \\\n    libadf \\\n    libdrm_platform \\\n    libsync_recovery \\\n    libpng \\\n    libz \\\n', 1)
-          # force-static charger needs unwind symbols
+          s=s.replace('    libminui \\\n', '    libminui \\\n    libadf \\\n    libdrm_platform \\\n    libsync_recovery \\\n', 1)
           s=s.replace('LOCAL_MODULE := charger\n',
                       'LOCAL_MODULE := charger\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n', 1)
           open(p,'w').write(s)
