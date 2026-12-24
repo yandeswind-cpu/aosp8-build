@@ -149,6 +149,14 @@ jobs:
               s=s.replace('  name: "%s",\n' % name, '  name: "%s",\n  enabled: false,\n' % name)
           open(p,'w').write(s)
           PY
+          # adbd is a force-static executable: pull unwind symbols for libc++_static and cap symbols for libminijail.
+          python3 - <<'PY'
+          p='system/core/adb/Android.mk'
+          s=open(p).read()
+          s=s.replace('    libminijail \\\n    libmdnssd \\\n', '    libminijail \\\n    libcap \\\n    libmdnssd \\\n', 1)
+          s=s.replace('LOCAL_FORCE_STATIC_EXECUTABLE := true\n', 'LOCAL_FORCE_STATIC_EXECUTABLE := true\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n', 1)
+          open(p,'w').write(s)
+          PY
           # Restore libbacktrace + debuggerd + adb: clone external/libunwind and make it platform (remove sdk_version) so it can depend on liblzma.
           clone external/libunwind external/libunwind android-8.1.0_r1
           python3 - <<'PY'
@@ -562,12 +570,12 @@ jobs:
           echo "lunch_exit=$?" >> $GITHUB_OUTPUT
           LOG="/tmp/${PART//\//_}-build.log"
           # build the module
-          mmm $TARGETS -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
+          mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
           rc=$?
           echo "build_exit=$rc" >> $GITHUB_OUTPUT
           echo "logpath=/tmp/${PART//\//_}-build.log" >> $GITHUB_OUTPUT
           echo "=== BUILD EXIT: $rc ==="
-          tail -n 60 "/tmp/${PART//\//_}-build.log"
+          tail -n 120 "/tmp/${PART//\//_}-build.log"
           # collect built artifacts
           find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
           wc -l /tmp/built-files.txt
