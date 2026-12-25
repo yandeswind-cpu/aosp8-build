@@ -460,6 +460,14 @@ jobs:
               # find next BUILD_EXECUTABLE after marker
               j=s.find('include $(BUILD_EXECUTABLE)', i)
               s=s[:j+len('include $(BUILD_EXECUTABLE)')]+chr(10)+'endif'+s[j+len('include $(BUILD_EXECUTABLE)'):]
+          # Disable libkeystore-wifi-hidl block (needs HIDL interface, not available).
+          marker2='keystore_get_wifi_hidl.cpp'
+          i2=s.find(marker2)
+          if i2!=-1:
+              cs2=s.rfind('include $(CLEAR_VARS)',0,i2)
+              s=s[:cs2]+'ifeq (false,true)\n'+s[cs2:]
+              j2=s.find('include $(BUILD_SHARED_LIBRARY)', i2)
+              s=s[:j2+len('include $(BUILD_SHARED_LIBRARY)')]+chr(10)+'endif'+s[j2+len('include $(BUILD_SHARED_LIBRARY)'):]
           open(p,'w').write(s)
           PY
           clone libnativehelper libnativehelper android-8.1.0_r1
