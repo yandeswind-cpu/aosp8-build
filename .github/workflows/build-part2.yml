@@ -397,6 +397,7 @@ jobs:
           clone external/boringssl external/boringssl android-8.1.0_r1
           clone external/fec external/fec android-8.1.0_r1
           clone hardware/libhardware hardware/libhardware android-8.1.0_r1
+          clone hardware/libhardware_legacy hardware/libhardware_legacy android-8.1.0_r1
           clone system/libhidl system/libhidl android-8.1.0_r1
           clone system/libhwbinder system/libhwbinder android-8.1.0_r1
           clone external/libevent external/libevent android-8.1.0_r1
