@@ -224,6 +224,14 @@ jobs:
           s=s.replace('cc_test {\n    name: "libprocinfo_test",', 'cc_test {\n    name: "libprocinfo_test",\n    enabled: false,')
           open(p,'w').write(s)
           PY
+          # libunwindstack: disable tests/tools to avoid host link issues; library stays enabled.
+          python3 - <<'PY'
+          p='system/core/libunwindstack/Android.bp'
+          s=open(p).read()
+          for nm in ['libunwindstack_test','unwind','unwind_info','unwind_symbols','gen_gnudebugdata']:
+              s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
+          open(p,'w').write(s)
+          PY
           rm -rf system/vold
           # Provide stub cryptfs.h for fs_mgr (only CRYPT_FOOTER_OFFSET needed).
           cat > system/core/fs_mgr/cryptfs.h <<'EOF'
@@ -493,7 +501,7 @@ jobs:
           done
           # host toolchain used by compiler-rt (glibc 2.15, gcc 4.8)
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
-          for t in ar as gcc g++ ld nm objcopy objdump ranlib strip; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
+                     for t in ar as gcc g++ ld nm objcopy objdump ranlib strip readelf; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
           # Ubuntu ld defaults to PIE; AOSP uses -Wl,-r which conflicts. Wrap ld with -no-pie.
           for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld; do
             rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chmod +x "$L"
