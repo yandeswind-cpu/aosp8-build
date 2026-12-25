@@ -655,6 +655,8 @@ jobs:
             TARGETS="bionic/libc bionic/libm bionic/libdl"
           elif [ "$PART" = "libkeystore_binder" ]; then
             TARGETS="libkeystore_binder"
+          elif [ "$PART" = "system/vold" ]; then
+            TARGETS="system/security/keystore system/vold"
           else
             TARGETS="$PART"
           fi
