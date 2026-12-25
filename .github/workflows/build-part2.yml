@@ -225,6 +225,13 @@ jobs:
           s=s.replace('cc_test {\n    name: "libprocinfo_test",', 'cc_test {\n    name: "libprocinfo_test",\n    enabled: false,')
           open(p,'w').write(s)
           PY
+          # vold: drop keystore_binder dependency (headers only; library not needed).
+          python3 - <<'PY'
+          p='system/vold/Android.mk'
+          s=open(p).read()
+          s=s.replace('\tlibkeystore_binder\n', '')
+          open(p,'w').write(s)
+          PY
           # libunwindstack: disable tests/tools to avoid host link issues; library stays enabled.
           python3 - <<'PY'
           p='system/core/libunwindstack/Android.bp'
