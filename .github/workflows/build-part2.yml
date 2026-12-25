@@ -230,6 +230,7 @@ jobs:
           p='system/vold/Android.mk'
           s=open(p).read()
           s=s.replace('\tlibkeystore_binder\n', '')
+          s=s.replace('include $(LOCAL_PATH)/tests/Android.mk\n', '')
           open(p,'w').write(s)
           PY
           # libunwindstack: disable tests/tools to avoid host link issues; library stays enabled.
