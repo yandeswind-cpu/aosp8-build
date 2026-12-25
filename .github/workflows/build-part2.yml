@@ -247,7 +247,6 @@ jobs:
           s='\n'.join([x for x in s.splitlines() if 'vold' not in x])+'\n'
           open(p,'w').write(s)
           PY
-          rm -rf system/core/fastboot
           rm -f system/core/demangle/Android.mk
           # fs_mgr: static executable needs unwind symbols; use libunwind_llvm (libgcc.a is empty in our toolchain).
           python3 - <<'PY'
