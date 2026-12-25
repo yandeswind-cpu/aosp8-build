@@ -459,7 +459,7 @@ jobs:
               s=s[:cs]+'ifeq (false,true)\n'+s[cs:]
               # find next BUILD_EXECUTABLE after marker
               j=s.find('include $(BUILD_EXECUTABLE)', i)
-              s=s[:j+len('include $(BUILD_EXECUTABLE)')]+\n+'endif'+s[j+len('include $(BUILD_EXECUTABLE)'):]
+              s=s[:j+len('include $(BUILD_EXECUTABLE)')]+chr(10)+'endif'+s[j+len('include $(BUILD_EXECUTABLE)'):]
           open(p,'w').write(s)
           PY
           clone libnativehelper libnativehelper android-8.1.0_r1
