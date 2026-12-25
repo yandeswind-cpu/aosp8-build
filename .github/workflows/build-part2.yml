@@ -224,7 +224,6 @@ jobs:
           s=s.replace('cc_test {\n    name: "libprocinfo_test",', 'cc_test {\n    name: "libprocinfo_test",\n    enabled: false,')
           open(p,'w').write(s)
           PY
-          rm -rf system/core/libnativeloader
           rm -rf system/core/libunwindstack
           rm -rf system/vold
           # Provide stub cryptfs.h for fs_mgr (only CRYPT_FOOTER_OFFSET needed).
