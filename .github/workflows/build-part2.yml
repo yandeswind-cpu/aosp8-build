@@ -445,16 +445,6 @@ jobs:
           clone system/gatekeeper system/gatekeeper android-8.1.0_r1
           clone system/keymaster system/keymaster android-8.1.0_r1
           clone system/security system/security android-8.1.0_r1
-          # keystore: disable keystore executable and cli_v2 to build libkeystore_binder only.
-          python3 - <<'PY'
-          import re
-          p='system/security/keystore/Android.mk'
-          s=open(p).read()
-          s=s.replace('ifneq ($(TARGET_BUILD_PDK),true)', 'ifeq (false,true)', 1)
-          # Remove keystore_cli_v2 block (needs libchrome, not available).
-          s=re.sub(r'include \$\(CLEAR_VARS\)\nifeq \(\$\(USE_32_BIT_KEYSTORE\), true\)\nLOCAL_MULTILIB := 32\nendif\nLOCAL_CFLAGS := -Wall -Wextra -Werror -Wno-unused-parameter -DKEYMASTER_NAME_TAGS.*?include \$\(BUILD_EXECUTABLE\)\n', '', s, count=1, flags=re.S)
-          open(p,'w').write(s)
-          PY
           clone libnativehelper libnativehelper android-8.1.0_r1
           clone hardware/interfaces hardware/interfaces android-8.1.0_r1
           clone system/libvintf system/libvintf android-8.1.0_r1
