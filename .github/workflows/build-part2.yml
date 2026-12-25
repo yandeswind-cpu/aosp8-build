@@ -225,7 +225,6 @@ jobs:
           open(p,'w').write(s)
           PY
           rm -rf system/core/libnativeloader
-          rm -rf system/core/libnativebridge
           rm -rf system/core/libunwindstack
           rm -rf system/vold
           # Provide stub cryptfs.h for fs_mgr (only CRYPT_FOOTER_OFFSET needed).
@@ -451,6 +450,16 @@ jobs:
           s=s.replace('        "-fvisibility=protected",\n', '')
           open(p,'w').write(s)
           PY2
+          # libnativebridge: protected visibility breaks shared link on this toolchain.
+          python3 - <<'PY2'
+          p='system/core/libnativebridge/Android.bp'
+          s=open(p).read()
+          s=s.replace('        "-fvisibility=protected",\n', '')
+          s=s.replace('cppflags: [\n        "-fvisibility=protected",\n    ],', 'cppflags: [],')
+          open(p,'w').write(s)
+          PY2
+          # libnativebridge: disable tests subdir.
+          sed -i 's/^subdirs = \["tests"\]$/subdirs = []/' system/core/libnativebridge/Android.bp
           # Fix minijail build with soong-built libcap: avoid whole-static archive path issue.
           # minijail: use libcap as a normal static lib (not whole) to avoid soong/make path mismatch.
           python3 - <<'PY2'
