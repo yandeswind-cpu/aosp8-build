@@ -272,7 +272,6 @@ jobs:
           s='\n'.join([x for x in s.splitlines() if 'vold' not in x])+'\n'
           open(p,'w').write(s)
           PY
-          rm -f system/core/demangle/Android.mk
           # fs_mgr: static executable needs unwind symbols; use libunwind_llvm (libgcc.a is empty in our toolchain).
           python3 - <<'PY'
           p='system/core/fs_mgr/Android.mk'
@@ -281,7 +280,6 @@ jobs:
           s=s.replace('LOCAL_MODULE:= fs_mgr\n', 'LOCAL_MODULE:= fs_mgr\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n')
           open(p,'w').write(s)
           PY
-          rm -f system/core/init/Android.mk
           sed -i 's/cflags: \["-fvisibility=protected"\],/cflags: [],/' system/core/libutils/Android.bp
           # libmemunreachable links libc_malloc_debug_backtrace static lib; provide unwind symbols.
           python3 - <<'PY'
