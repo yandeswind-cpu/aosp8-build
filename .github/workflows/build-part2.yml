@@ -280,6 +280,13 @@ jobs:
           s=s.replace('LOCAL_MODULE:= fs_mgr\n', 'LOCAL_MODULE:= fs_mgr\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n')
           open(p,'w').write(s)
           PY
+          # init: force-static binary needs unwind symbols (libgcc.a is empty).
+          python3 - <<'PY'
+          p='system/core/init/Android.mk'
+          s=open(p).read()
+          s=s.replace('LOCAL_MODULE:= init\n', 'LOCAL_MODULE:= init\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n')
+          open(p,'w').write(s)
+          PY
           sed -i 's/cflags: \["-fvisibility=protected"\],/cflags: [],/' system/core/libutils/Android.bp
           # libmemunreachable links libc_malloc_debug_backtrace static lib; provide unwind symbols.
           python3 - <<'PY'
