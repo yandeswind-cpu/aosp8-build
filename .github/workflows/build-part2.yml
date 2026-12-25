@@ -237,6 +237,10 @@ jobs:
           p='system/core/fastboot/Android.mk'
           s=open(p).read()
           s=s.replace('    libdiagnose_usb \\\n', '')
+          # Disable F2FS support in fastboot (avoids missing libext2_uuid/libf2fs deps).
+          s=s.replace('LOCAL_CFLAGS_linux := -DUSE_F2FS\n', '')
+          s=s.replace('LOCAL_REQUIRED_MODULES_linux := libf2fs_fmt_host_dyn\n', '')
+          s=s.replace('LOCAL_STATIC_LIBRARIES_linux += libf2fs_utils_host libf2fs_ioutils_host libf2fs_dlutils_host\n', '')
           open(p,'w').write(s)
           PY
           rm -rf system/vold
