@@ -243,6 +243,8 @@ jobs:
           s=s.replace('LOCAL_STATIC_LIBRARIES_linux += libf2fs_utils_host libf2fs_ioutils_host libf2fs_dlutils_host\n', '')
           # Drop libselinux on Linux (glibc 2.35 gettid conflict; fastboot does not use it).
           s=s.replace('LOCAL_STATIC_LIBRARIES_linux := libselinux\n', '')
+          # Compile diagnose_usb directly (module not available in targeted build).
+          s=s.replace('    util.cpp \\\n', '    util.cpp \\\n    ../adb/diagnose_usb.cpp \\\n', 1)
           open(p,'w').write(s)
           PY
           rm -rf system/vold
