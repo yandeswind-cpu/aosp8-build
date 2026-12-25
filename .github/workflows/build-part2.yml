@@ -231,6 +231,8 @@ jobs:
           s=open(p).read()
           s=s.replace('\tlibkeystore_binder\n', '')
           s=s.replace('include $(LOCAL_PATH)/tests/Android.mk\n', '')
+          # Ensure keystore headers are found after dropping libkeystore_binder.
+          s=s.replace('system/security/keystore \\\n', 'system/security/keystore \\\n\tsystem/security/keystore/include \\\n', 1)
           open(p,'w').write(s)
           PY
           # libunwindstack: disable tests/tools to avoid host link issues; library stays enabled.
