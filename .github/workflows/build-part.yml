@@ -141,9 +141,11 @@ jobs:
           printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
           for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"; done
           rm -f aosp/external/clang/Android.bp
-          # Patch cxx_stl_setup.mk to drop libunwind_llvm dependency
+          # Patch cxx_stl_setup.mk and Android.bp files to drop libunwind_llvm dependency
           sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
-          grep -n "libunwind_llvm" build/core/cxx_stl_setup.mk || echo "libunwind_llvm removed from cxx_stl_setup.mk"
+          sed -i '/libunwind_llvm/d' bionic/libc/malloc_debug/Android.bp
+          sed -i '/libunwind_llvm/d' system/core/libmemunreachable/Android.bp
+          grep -rn "libunwind_llvm" build/ bionic/ system/ || echo "libunwind_llvm fully removed"
 
       - name: Build requested part
         id: build
