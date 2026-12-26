@@ -128,13 +128,7 @@ jobs:
           sed -i '/libunwind_llvm/d' bionic/libc/malloc_debug/Android.bp
           sed -i '/libunwind_llvm/d' system/core/libmemunreachable/Android.bp
           # Provide a stub libunwind_llvm module so soong can resolve the dependency
-          cat > system/core/base/libunwind_llvm_stub.bp <<'STUBEOF'
-cc_library_static {
-    name: "libunwind_llvm",
-    srcs: [],
-}
-STUBEOF
-          cat system/core/base/libunwind_llvm_stub.bp >> system/core/base/Android.bp
+          printf 'cc_library_static {\n    name: "libunwind_llvm"\n    srcs: []\n}\n' >> system/core/base/Android.bp
           # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
           if [ -d bionic/libc/include ]; then
