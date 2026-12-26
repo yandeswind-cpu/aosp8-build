@@ -89,6 +89,23 @@ jobs:
           clone external/libcxx external/libcxx android-8.1.0_r1
           clone external/libcxxabi external/libcxxabi android-8.1.0_r1
           clone external/compiler-rt external/compiler-rt android-8.1.0_r1
+          # ARM cross-toolchain wrappers expected by AOSP build system
+          mkdir -p prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin
+          for t in ar as nm objcopy objdump ranlib strip; do
+            if [ -x /usr/bin/aarch64-linux-gnu-$t ]; then
+              ln -sf /usr/bin/aarch64-linux-gnu-$t prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-$t
+            else
+              ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-$t
+            fi
+          done
+          for t in gcc g++; do
+            if [ -x /usr/bin/aarch64-linux-gnu-gcc ]; then
+              ln -sf /usr/bin/aarch64-linux-gnu-gcc prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc
+              ln -sf /usr/bin/aarch64-linux-gnu-g++ prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-g++
+            fi
+          done
+          printf '#!/bin/sh\nexec /usr/bin/aarch64-linux-gnu-ld "$@"\n' > prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-ld
+          chmod +x prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-ld
           # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
           if [ -d bionic/libc/include ]; then
