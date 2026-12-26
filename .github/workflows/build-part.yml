@@ -123,6 +123,8 @@ jobs:
           done
           printf '#!/bin/sh\nexec /usr/bin/arm-linux-gnueabihf-ld -no-pie "$@"\n' > prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld
           chmod +x prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld
+          # Patch cxx_stl_setup.mk to drop libunwind_llvm dependency (not available in this build)
+          sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
           # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
           if [ -d bionic/libc/include ]; then
