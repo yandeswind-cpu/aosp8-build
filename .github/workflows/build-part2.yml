@@ -731,17 +731,25 @@ jobs:
           OUT=out/target/product/generic_x86_64
           SLUG=$(echo "$PART" | tr '/' '_')
           rm -rf /tmp/publish && mkdir -p /tmp/publish
-          if [ -d "$OUT/system" ]; then
-            tar -C "$OUT" -czf "/tmp/publish/aosp8-part-${SLUG}.tar.gz" system
-          fi
-          # Individual installed files from system/lib64 and system/bin (regular files only).
-          for d in system/lib64 system/bin; do
-            if [ -d "$OUT/$d" ]; then
-              find "$OUT/$d" -maxdepth 1 -type f -printf '%f\n' | while read -r f; do
-                cp -f "$OUT/$d/$f" "/tmp/publish/$f"
-              done
+          if [ "$PART" = "system/core/fastboot" ]; then
+            HOSTOUT=out/host/linux-x86
+            if [ -d "$HOSTOUT/bin" ] && [ -f "$HOSTOUT/bin/fastboot" ]; then
+              tar -C "$HOSTOUT" -czf "/tmp/publish/aosp8-part-${SLUG}.tar.gz" bin/fastboot
+              cp -f "$HOSTOUT/bin/fastboot" /tmp/publish/fastboot
             fi
-          done
+          else
+            if [ -d "$OUT/system" ]; then
+              tar -C "$OUT" -czf "/tmp/publish/aosp8-part-${SLUG}.tar.gz" system
+            fi
+            # Individual installed files from system/lib64 and system/bin (regular files only).
+            for d in system/lib64 system/bin; do
+              if [ -d "$OUT/$d" ]; then
+                find "$OUT/$d" -maxdepth 1 -type f -printf '%f\n' | while read -r f; do
+                  cp -f "$OUT/$d/$f" "/tmp/publish/$f"
+                done
+              fi
+            done
+          fi
           ls -lh /tmp/publish | head -100
           if ! gh release view aosp8-parts --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create aosp8-parts --repo "$GITHUB_REPOSITORY" --title "AOSP 8.1 parts" --notes "Built AOSP 8.1 parts (system/lib64, system/bin)"
