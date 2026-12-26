@@ -88,6 +88,7 @@ jobs:
           clone external/jemalloc external/jemalloc android-8.1.0_r1
           clone external/libcxx external/libcxx android-8.1.0_r1
           clone external/libcxxabi external/libcxxabi android-8.1.0_r1
+          clone external/libunwind_llvm external/libunwind_llvm android-8.1.0_r1
           clone external/compiler-rt external/compiler-rt android-8.1.0_r1
           # ARM cross-toolchain wrappers expected by AOSP build system
           mkdir -p prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin
@@ -183,9 +184,30 @@ jobs:
           LIBGCCS=$(find /usr/lib/gcc /usr/lib/x86_64-linux-gnu -name 'libgcc_s.so*' 2>/dev/null | head -1)
           if [ -n "$LIBGCC" ]; then cp "$LIBGCC" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true; cp "$LIBGCC" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true; fi
           if [ -n "$LIBGCCS" ]; then cp "$LIBGCCS" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true; cp "$LIBGCCS" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true; fi
-          # Patch cxx_stl_setup.mk and Android.bp files to drop libunwind_llvm dependency
-          sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
-          sed -i '/libunwind_llvm/d' build/soong/cc/stl.go
+          # Patch libunwind_llvm to enable for arm/arm64/x86/x86_64
+          python3 - <<'PY'
+          p = 'external/libunwind_llvm/Android.bp'
+          s = open(p).read()
+          s = s.replace('    sdk_version: "21",\n', '')
+          s = s.replace('    enabled: false,\n', '')
+          s = s.replace('    arch: {\n        arm: {\n            enabled: true,\n        },\n    },', '    arch: {\n        arm: {\n            enabled: true,\n        },\n        arm64: {\n            enabled: true,\n        },\n        x86: {\n            enabled: true,\n        },\n        x86_64: {\n            enabled: true,\n        },\n    },')
+          s = s.replace('-Werror', '-Wno-error')
+          open(p, 'w').write(s)
+          PY
+          # Patch libc++ to use libunwind_llvm for android arm/arm64/x86/x86_64
+          python3 - <<'PY'
+          p = 'external/libcxx/Android.bp'
+          s = open(p).read()
+          ins = '        android_arm: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_arm64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_x86: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_x86_64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n'
+          if 'android_arm: {' in s and ins.split('android_arm: {')[0].strip() not in s:
+              s = s.replace('        android_arm: {', ins + '        android_arm: {', 1)
+          # libc++_static: pull unwind symbols on android
+          old='        linux_bionic: {\n            enabled: true,\n        },\n'
+          new='        linux_bionic: {\n            enabled: true,\n        },\n        android: {\n            static_libs: ["libunwind_llvm"],\n        },\n'
+          if old in s:
+              s = s.replace(old, new, 1)
+          open(p, 'w').write(s)
+          PY
           # Disable malloc_debug unit tests (missing gtest)
           sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           grep -rn "libunwind_llvm" build/ bionic/ system/ || echo "libunwind_llvm fully removed"
