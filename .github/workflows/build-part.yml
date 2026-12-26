@@ -142,6 +142,9 @@ jobs:
           for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"; done
           rm -f aosp/external/clang/Android.bp
           # keep external/llvm/Android.bp so libunwind_llvm is defined
+          # Also provide a stub libunwind_llvm in a separate dir to satisfy soong
+          mkdir -p external/llvm/libunwind_llvm_stub
+          printf 'cc_library_static {\n    name: "libunwind_llvm",\n    srcs: [],\n}\n' > external/llvm/libunwind_llvm_stub/Android.bp
 
       - name: Build requested part
         id: build
