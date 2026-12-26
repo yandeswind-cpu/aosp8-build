@@ -145,6 +145,7 @@ jobs:
           sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
           sed -i '/libunwind_llvm/d' bionic/libc/malloc_debug/Android.bp
           sed -i '/libunwind_llvm/d' system/core/libmemunreachable/Android.bp
+          sed -i '/libunwind_llvm/d' build/soong/cc/stl.go
           grep -rn "libunwind_llvm" build/ bionic/ system/ || echo "libunwind_llvm fully removed"
 
       - name: Build requested part
