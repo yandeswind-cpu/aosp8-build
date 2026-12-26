@@ -186,6 +186,8 @@ jobs:
           # Patch cxx_stl_setup.mk and Android.bp files to drop libunwind_llvm dependency
           sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
           sed -i '/libunwind_llvm/d' build/soong/cc/stl.go
+          # Disable malloc_debug unit tests (missing gtest)
+          sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           grep -rn "libunwind_llvm" build/ bionic/ system/ || echo "libunwind_llvm fully removed"
 
       - name: Build requested part
