@@ -266,8 +266,12 @@ jobs:
         with:
           name: bionic-libs-arm-${{ github.event.inputs.part }}
           path: |
-            out/soong/.intermediates/bionic/**/*.so
-            out/soong/.intermediates/bionic/**/*.a
+            out/soong/.intermediates/bionic/libc/libc/android_arm64_armv8-a_shared_core/libc.so
+            out/soong/.intermediates/bionic/libm/libm/android_arm64_armv8-a_shared_core/libm.so
+            out/soong/.intermediates/bionic/libdl/libdl/android_arm64_armv8-a_shared_core/libdl.so
+            out/target/product/generic_arm64/system/lib64/libc.so
+            out/target/product/generic_arm64/system/lib64/libm.so
+            out/target/product/generic_arm64/system/lib64/libdl.so
           if-no-files-found: ignore
 
       - name: Summary
