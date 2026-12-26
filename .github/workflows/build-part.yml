@@ -194,20 +194,24 @@ jobs:
           s = s.replace('-Werror', '-Wno-error')
           open(p, 'w').write(s)
           PY
-          # Patch libc++ to use libunwind_llvm for android arm/arm64/x86/x86_64
+          # Patch libc++ to use libunwind_llvm for android arm/arm64
           python3 - <<'PY'
           p = 'external/libcxx/Android.bp'
           s = open(p).read()
-          ins = '        android_arm: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_arm64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_x86: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_x86_64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n'
-          if 'android_arm: {' in s and ins.split('android_arm: {')[0].strip() not in s:
-              s = s.replace('        android_arm: {', ins + '        android_arm: {', 1)
-          # libc++_static: pull unwind symbols on android
-          old='        linux_bionic: {\n            enabled: true,\n        },\n'
-          new='        linux_bionic: {\n            enabled: true,\n        },\n        android: {\n            static_libs: ["libunwind_llvm"],\n        },\n'
-          if old in s:
+          # Add android_arm64 entry after android_arm in shared lib
+          if 'android_arm64: {' not in s:
+              s = s.replace(
+                  '        android_arm: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n',
+                  '        android_arm: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_arm64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n', 1)
+          # libc++_static: add libunwind_llvm for android
+          old = '        linux_bionic: {\n            enabled: true,\n        },\n'
+          new = '        linux_bionic: {\n            enabled: true,\n        },\n        android: {\n            static_libs: ["libunwind_llvm"],\n        },\n'
+          if old in s and 'android: {' not in s.split('cc_library_static',1)[-1].split('cc_library_shared',1)[0]:
               s = s.replace(old, new, 1)
           open(p, 'w').write(s)
+          print('patched libc++')
           PY
+          grep -n "libunwind_llvm\|android_arm64" external/libcxx/Android.bp
           # Disable malloc_debug unit tests (missing gtest)
           sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           grep -rn "libunwind_llvm" build/ bionic/ system/ || echo "libunwind_llvm fully removed"
