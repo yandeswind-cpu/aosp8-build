@@ -141,6 +141,8 @@ jobs:
           printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
           for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"; done
           rm -f aosp/external/clang/Android.bp
+          # Disable 32-bit 2nd arch for arm64 to avoid host ld emulation issue
+          sed -i '/^TARGET_2ND_ARCH := arm$/d' build/target/board/generic_arm64/BoardConfig.mk
           # Patch cxx_stl_setup.mk and Android.bp files to drop libunwind_llvm dependency
           sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
           sed -i '/libunwind_llvm/d' bionic/libc/malloc_debug/Android.bp
