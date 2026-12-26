@@ -144,9 +144,19 @@ jobs:
           for d in x86_64-linux-gnu i386-linux-gnu; do [ -d /usr/include/$d ] && cp -a /usr/include/$d/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true; done
           for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"; done
           if [ ! -f prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h ]; then printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h; fi
-          # Provide crtendS.o for host libc++ link
-          CRTEND=$(find /usr/lib/gcc -name 'crtend.o' 2>/dev/null | head -1)
-          if [ -n "$CRTEND" ]; then mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib; cp "$CRTEND" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crtendS.o 2>/dev/null || true; cp "$CRTEND" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/crtendS.o 2>/dev/null || true; fi
+          # Provide crtbeginS.o/crtendS.o in GCC lib dir for host libc++ link
+          CRTBEGIN=$(find /usr/lib/gcc -name 'crtbeginS.o' 2>/dev/null | head -1)
+          if [ -z "$CRTBEGIN" ]; then CRTBEGIN=$(find /usr/lib/gcc -name 'crtbegin.o' 2>/dev/null | head -1); fi
+          CRTEND=$(find /usr/lib/gcc -name 'crtendS.o' 2>/dev/null | head -1)
+          if [ -z "$CRTEND" ]; then CRTEND=$(find /usr/lib/gcc -name 'crtend.o' 2>/dev/null | head -1); fi
+          GCCDIR=prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8
+          mkdir -p "$GCCDIR"
+          if [ -n "$CRTBEGIN" ]; then cp "$CRTBEGIN" "$GCCDIR/crtbeginS.o" 2>/dev/null || true; cp "$CRTBEGIN" "$GCCDIR/crtbegin.o" 2>/dev/null || true; fi
+          if [ -n "$CRTEND" ]; then cp "$CRTEND" "$GCCDIR/crtendS.o" 2>/dev/null || true; cp "$CRTEND" "$GCCDIR/crtend.o" 2>/dev/null || true; fi
+          # also in sysroot
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib
+          [ -n "$CRTBEGIN" ] && cp "$CRTBEGIN" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crtbeginS.o 2>/dev/null || true
+          [ -n "$CRTEND" ] && cp "$CRTEND" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crtendS.o 2>/dev/null || true
           rm -f aosp/external/clang/Android.bp
           # Disable 32-bit 2nd arch for arm64 to avoid host ld emulation issue
           sed -i '/^TARGET_2ND_ARCH := arm$/d' build/target/board/generic_arm64/BoardConfig.mk
