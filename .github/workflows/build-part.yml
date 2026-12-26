@@ -89,7 +89,11 @@ jobs:
           clone external/libcxx external/libcxx android-8.1.0_r1
           clone external/libcxxabi external/libcxxabi android-8.1.0_r1
           clone external/compiler-rt external/compiler-rt android-8.1.0_r1
-          clone external/gtest external/gtest
+          # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
+          mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
+          if [ -d bionic/libc/include ]; then
+            cp -a bionic/libc/include/. prebuilts/ndk/current/sources/cxx-stl/system/include/ 2>/dev/null || true
+          fi
           # host toolchain
           mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
           for t in ar as gcc g++ ld nm objcopy objdump ranlib strip; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
