@@ -207,6 +207,10 @@ jobs:
             TARGETS="$PART"
           fi
           source build/envsetup.sh
+          echo "=== aarch64 libgcc files ==="
+          find prebuilts/gcc/linux-x86/aarch64 -name 'libgcc*.a' 2>/dev/null
+          echo "=== unwind libs ==="
+          find prebuilts -name 'libunwind*' 2>/dev/null | head
           lunch aosp_arm64-eng >/tmp/lunch.log 2>&1
           echo "lunch_exit=$?" >> $GITHUB_OUTPUT
           mkdir -p out/host/linux-x86/bin
