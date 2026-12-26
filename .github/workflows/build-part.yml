@@ -168,8 +168,6 @@ jobs:
           if [ -n "$LIBGCCS" ]; then cp "$LIBGCCS" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true; cp "$LIBGCCS" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true; fi
           # Patch cxx_stl_setup.mk and Android.bp files to drop libunwind_llvm dependency
           sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
-          sed -i '/libunwind_llvm/d' bionic/libc/malloc_debug/Android.bp
-          sed -i '/libunwind_llvm/d' system/core/libmemunreachable/Android.bp
           sed -i '/libunwind_llvm/d' build/soong/cc/stl.go
           grep -rn "libunwind_llvm" build/ bionic/ system/ || echo "libunwind_llvm fully removed"
 
