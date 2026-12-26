@@ -146,8 +146,17 @@ jobs:
           rm -f aosp/external/clang/Android.bp
           # Disable 32-bit 2nd arch for arm64 to avoid host ld emulation issue
           sed -i '/^TARGET_2ND_ARCH := arm$/d' build/target/board/generic_arm64/BoardConfig.mk
-          # Disable host libc++ to avoid missing crtendS.o/libgcc/crtn.o
-          sed -i 's/host_supported: true/host_supported: false/g' external/libcxx/Android.bp
+          # Keep host libc++ enabled; provide crtendS.o/crtn.o stubs if missing
+          CRTEND=$(find /usr/lib/gcc /usr/lib/x86_64-linux-gnu -name 'crtend*.o' 2>/dev/null | head -1)
+          if [ -z "$CRTEND" ]; then touch /tmp/crtendS.o; CRTEND=/tmp/crtendS.o; fi
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib
+          cp "$CRTEND" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crtendS.o 2>/dev/null || true
+          cp "$CRTEND" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/crtendS.o 2>/dev/null || true
+          # Provide crtn.o stub if missing
+          CRTN=$(find /usr/lib/x86_64-linux-gnu /usr/lib/gcc -name 'crtn.o' 2>/dev/null | head -1)
+          if [ -z "$CRTN" ]; then touch /tmp/crtn.o; CRTN=/tmp/crtn.o; fi
+          cp "$CRTN" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crtn.o 2>/dev/null || true
+          cp "$CRTN" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/crtn.o 2>/dev/null || true
           # Patch cxx_stl_setup.mk and Android.bp files to drop libunwind_llvm dependency
           sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
           sed -i '/libunwind_llvm/d' bionic/libc/malloc_debug/Android.bp
