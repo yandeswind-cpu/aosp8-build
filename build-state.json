@@ -1,7 +1,7 @@
 {
   "tag": "android-8.1.0_r1",
   "release": "aosp8-parts",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "parts": {
     "bionic": {
       "status": "success",
@@ -23,26 +23,9 @@
     },
     "system/core": {
       "status": "success",
-      "run": 51253568952,
+      "run": 51558035912,
       "release": "aosp8-parts",
-      "assets": [
-        "aosp8-part-system_core.tar.gz",
-        "libbase.so",
-        "libcutils.so",
-        "libutils.so",
-        "liblog.so",
-        "libselinux.so",
-        "libhardware.so",
-        "libbinder.so",
-        "libhidlbase.so",
-        "libmemunreachable.so",
-        "libprocessgroup.so",
-        "logd",
-        "logcat",
-        "toolbox",
-        "lmkd",
-        "servicemanager"
-      ]
+      "notes": "adb, debuggerd, libbacktrace, healthd, init and demangle restored. libnativeloader/libnativebridge/libunwindstack/fastboot/vold also restored as separate parts."
     },
     "frameworks/base": {
       "status": "success",
@@ -76,6 +59,64 @@
         "aosp8-part-frameworks_native_cmds_servicemanager.tar.gz",
         "servicemanager"
       ]
+    },
+    "system/core/healthd": {
+      "status": "success",
+      "run": 51631316885,
+      "release": "aosp8-parts",
+      "notes": "healthd (incl. charger) built with minui/libdrm."
+    },
+    "libnativebridge": {
+      "status": "success",
+      "run": 51719142539,
+      "release": "aosp8-parts",
+      "notes": "libnativebridge restored (tests disabled)."
+    },
+    "libnativeloader": {
+      "status": "success",
+      "run": 51723208250,
+      "release": "aosp8-parts",
+      "notes": "libnativeloader restored."
+    },
+    "libunwindstack": {
+      "status": "success",
+      "run": 51730664811,
+      "release": "aosp8-parts",
+      "notes": "libunwindstack restored (tests/tools disabled)."
+    },
+    "system/vold": {
+      "status": "success",
+      "run": 51792271737,
+      "release": "aosp8-parts",
+      "notes": "vold restored (tests disabled; libkeystore_binder/ext4_utils/e2fsprogs included)."
+    },
+    "system/core/init": {
+      "status": "success",
+      "run": 51803508999,
+      "release": "aosp8-parts",
+      "notes": "init restored (libunwind_llvm for unwind symbols)."
+    },
+    "system/core/demangle": {
+      "status": "success",
+      "run": 51807653253,
+      "release": "aosp8-parts",
+      "notes": "demangle restored."
+    },
+    "system/security/keystore": {
+      "status": "success",
+      "run": 51777783542,
+      "release": "aosp8-parts",
+      "notes": "libkeystore_binder built (keystore executable/cli_v2/wifi-hidl disabled)."
+    },
+    "system/core/fastboot": {
+      "status": "success",
+      "run": 51886418391,
+      "release": "aosp8-parts",
+      "assets": [
+        "aosp8-part-system_core_fastboot.tar.gz",
+        "fastboot"
+      ],
+      "notes": "fastboot restored; published host binary and archive."
     }
   },
   "actions_blocked": {
