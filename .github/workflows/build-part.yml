@@ -158,6 +158,7 @@ jobs:
           export GOROOT="$PWD/prebuilts/go/linux-x86"
           unset GOPATH
           export FORCE_BUILD_LLVM_COMPONENTS=true
+          export TARGET_2ND_ARCH=
           if [ "$PART" = "bionic" ]; then
             TARGETS="bionic/libc bionic/libm bionic/libdl"
           else
