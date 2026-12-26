@@ -439,6 +439,12 @@ jobs:
           clone external/libdrm external/libdrm android-8.1.0_r1
           clone external/avb external/avb android-8.1.0_r1
           clone external/e2fsprogs external/e2fsprogs android-8.1.0_r1
+          python3 - <<'PY2'
+          p='external/e2fsprogs/misc/create_inode.c'
+          s=open(p).read()
+          s=s.replace('copy_file_range','ext2_copy_file_range')
+          open(p,'w').write(s)
+          PY2
           clone external/protobuf external/protobuf android-8.1.0_r1
           python3 - <<'PY'
           p='external/protobuf/Android.bp'
