@@ -1,0 +1,84 @@
+name: Cleanup GitHub Actions machine (deep v3)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Free space before cleanup
+        run: |
+          echo "FREE_BEFORE_GB=$(df -BG / | awk 'NR==2{print $4}' | tr -d G)" >> $GITHUB_ENV
+          echo "=== BEFORE CLEANUP ==="
+          df -h /
+
+      - name: Deep cleanup v3 (keep repo, actions-runner, Java 8)
+        run: |
+          set +e
+          # R
+          sudo apt-get purge -y r-base r-base-core r-base-dev 2>/dev/null
+          sudo rm -rf /usr/lib/R /usr/share/R 2>/dev/null
+          # mono
+          sudo apt-get purge -y mono-complete mono-devel 2>/dev/null
+          sudo rm -rf /usr/lib/mono /etc/mono 2>/dev/null
+          # php
+          sudo apt-get purge -y 'php*' 2>/dev/null
+          sudo rm -rf /etc/php /usr/lib/php 2>/dev/null
+          # ruby
+          sudo apt-get purge -y ruby ruby-dev 2>/dev/null
+          sudo rm -rf /var/lib/gems /usr/lib/ruby 2>/dev/null
+          # aws cli
+          sudo rm -rf /usr/local/aws-cli /usr/local/bin/aws /usr/local/bin/aws_completer 2>/dev/null
+          # nvm + node (keep java toolcache)
+          sudo rm -rf /home/runner/.nvm 2>/dev/null
+          sudo rm -rf /opt/hostedtoolcache/node /opt/hostedtoolcache/Python /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/go 2>/dev/null
+          sudo rm -f /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx 2>/dev/null
+          # maven
+          sudo rm -rf /usr/share/maven /opt/hostedtoolcache/maven 2>/dev/null
+          sudo rm -f /usr/local/bin/mvn 2>/dev/null
+          # gradle
+          sudo rm -rf /usr/share/gradle /opt/hostedtoolcache/gradle 2>/dev/null
+          sudo rm -f /usr/local/bin/gradle 2>/dev/null
+          # kotlin
+          sudo rm -rf /usr/share/kotlin /opt/hostedtoolcache/kotlin 2>/dev/null
+          sudo rm -f /usr/local/bin/kotlin /usr/local/bin/kotlinc 2>/dev/null
+          # sbt
+          sudo rm -rf /usr/share/sbt /opt/sbt 2>/dev/null
+          sudo rm -f /usr/local/bin/sbt 2>/dev/null
+          # msodbcsql
+          sudo apt-get purge -y msodbcsql17 msodbcsql18 2>/dev/null
+          sudo rm -rf /opt/microsoft/msodbcsql* 2>/dev/null
+          # snapd
+          sudo apt-get purge -y snapd 2>/dev/null
+          sudo rm -rf /snap /var/snap /var/lib/snapd 2>/dev/null
+          # containerd
+          sudo apt-get purge -y containerd containerd.io 2>/dev/null
+          sudo rm -rf /var/lib/containerd /etc/containerd 2>/dev/null
+          # previous deep cleanup targets
+          sudo apt-get purge -y google-chrome-stable chromium-browser chromium 2>/dev/null
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift 2>/dev/null
+          sudo rm -rf /opt/pipx /usr/local/share/powershell 2>/dev/null
+          sudo docker system prune -af --volumes 2>/dev/null
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/* /var/cache/apt/* /tmp/* /var/tmp/* 2>/dev/null
+          sudo rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/locale/* 2>/dev/null
+          echo "deep cleanup v3 done"
+
+      - name: Free space after cleanup
+        run: |
+          echo "FREE_AFTER_GB=$(df -BG / | awk 'NR==2{print $4}' | tr -d G)" >> $GITHUB_ENV
+          echo "=== AFTER CLEANUP ==="
+          df -h /
+
+      - name: Write summary
+        run: |
+          printf 'Free before cleanup: %s GB\nFree after cleanup: %s GB\n' "$FREE_BEFORE_GB" "$FREE_AFTER_GB" > cleanup-summary.txt
+          cat cleanup-summary.txt
+
+      - name: Upload summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleanup-summary
+          path: cleanup-summary.txt

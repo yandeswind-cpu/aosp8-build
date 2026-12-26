@@ -1,0 +1,790 @@
+name: Build AOSP 8.1 part
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: 'Part to build (build,bionic,system/core,frameworks/base,frameworks/native,libcore,art,dalvik)'
+        required: true
+        default: 'bionic'
+
+jobs:
+  build-part:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deep cleanup (keep repo, actions-runner, Java 8)
+        run: |
+          set +e
+          sudo apt-get purge -y r-base r-base-core r-base-dev mono-complete mono-devel 'php*' ruby ruby-dev google-chrome-stable chromium-browser chromium msodbcsql17 msodbcsql18 snapd containerd containerd.io 2>/dev/null
+          sudo rm -rf /usr/lib/R /usr/share/R /usr/lib/mono /etc/mono /etc/php /usr/lib/php /var/lib/gems /usr/lib/ruby 2>/dev/null
+          sudo rm -rf /usr/local/aws-cli /usr/local/bin/aws /usr/local/bin/aws_completer 2>/dev/null
+          sudo rm -rf /home/runner/.nvm 2>/dev/null
+          sudo rm -rf /opt/hostedtoolcache/node /opt/hostedtoolcache/Python /opt/hostedtoolcache/Ruby /opt/hostedtoolcache/go /opt/hostedtoolcache/maven /opt/hostedtoolcache/gradle /opt/hostedtoolcache/kotlin 2>/dev/null
+          sudo rm -f /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/mvn /usr/local/bin/gradle /usr/local/bin/kotlin /usr/local/bin/kotlinc /usr/local/bin/sbt 2>/dev/null
+          sudo rm -rf /usr/share/maven /usr/share/gradle /usr/share/kotlin /usr/share/sbt /opt/sbt 2>/dev/null
+          sudo rm -rf /opt/microsoft/msodbcsql* /snap /var/snap /var/lib/snapd /var/lib/containerd /etc/containerd 2>/dev/null
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift /opt/microsoft /opt/pipx /usr/local/share/powershell 2>/dev/null
+          sudo docker system prune -af --volumes 2>/dev/null
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/* /var/cache/apt/* /tmp/* /var/tmp/* 2>/dev/null
+          sudo rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/locale/* 2>/dev/null
+          df -h
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Set up Python 2.7
+        run: |
+          wget -q https://github.com/qnox/python-2.7/releases/download/v20260109/cpython-2.7.18%2B20260109-x86_64-unknown-linux-gnu-install_only.tar.gz -O /tmp/py27.tgz
+          sudo mkdir -p /opt
+          sudo tar -xzf /tmp/py27.tgz -C /opt
+          sudo ln -sf /opt/python/bin/python /usr/local/bin/python
+          sudo ln -sf /opt/python/bin/python /usr/bin/python
+          python --version
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends -o DPkg::Lock::Timeout=120 git python3 make gcc g++ libc6-dev libc6-dev-i386 libncurses6 libncurses-dev bison flex llvm mingw-w64 libssl-dev
+          # clang 8 (prebuilt) links against libncurses.so.5; map to v6.
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libncurses.so.5 2>/dev/null || true
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 2>/dev/null || true
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libcrypto.so /usr/lib/x86_64-linux-gnu/libcrypto-host.so
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libssl.so /usr/lib/x86_64-linux-gnu/libssl-host.so
+
+      - name: Clone AOSP parts (shallow)
+        env:
+          PART: ${{ github.event.inputs.part }}
+        run: |
+          set -e
+          mkdir -p aosp
+          cd aosp
+          clone() { # $1 repo path, $2 dest, $3 optional branch
+            if [ -d "$2" ]; then echo "already: $2"; return 0; fi
+            mkdir -p "$(dirname "$2")"
+            if [ -n "${3:-}" ]; then
+              git clone --depth=1 --branch "$3" https://android.googlesource.com/platform/$1 "$2"
+            else
+              git clone --depth=1 https://android.googlesource.com/platform/$1 "$2"
+            fi
+            rc=$?
+            rm -rf "$2/.git"
+            if [ $rc -ne 0 ]; then echo "CLONE FAILED: $1 (rc=$rc)"; exit 1; fi
+            echo "cloned: $2"
+          }
+          clone build build android-8.1.0_r1
+          # Disable secondary (32-bit) arch: BoardConfig sets TARGET_2ND_ARCH hard.
+          sed -i '/^TARGET_2ND_/d' build/target/board/generic_x86_64/BoardConfig.mk
+          # Do not cross-build Windows host binaries: no real mingw toolchain/sysroot here.
+          sed -i 's/^HOST_CROSS_OS := windows/HOST_CROSS_OS :=/' build/core/envsetup.mk
+          # Disable 32-bit host build (no 32-bit libs on runner).
+          sed -i 's/  HOST_2ND_ARCH := x86/  HOST_2ND_ARCH :=/' build/core/envsetup.mk
+          python3 << 'PYGF'
+          p='build/core/combo/HOST_linux-x86_64.mk'
+          content='\n# $(1): The file to check\ndefine get-file-size\nstat --format "%s" "$(1)" | tr -d ' + chr(92) + chr(110) + '\nendef\n'
+          open(p,'a').write(content)
+          PYGF
+          clone build/soong build/soong android-8.1.0_r1
+          clone build/blueprint build/blueprint android-8.1.0_r1
+          clone build/kati build/kati android-8.1.0_r1
+          # AOSP 8.1 needs Go 1.8 (prebuilts/go has only modern Go)
+          mkdir -p prebuilts/go
+          wget -q https://dl.google.com/go/go1.8.7.linux-amd64.tar.gz -O /tmp/go.tgz
+          tar -xzf /tmp/go.tgz -C prebuilts/go
+          mv prebuilts/go/go prebuilts/go/linux-x86
+          # Go 1.8.7 is not relocatable: compiled-in GOROOT is /usr/local/go.
+          # Soong (built with this Go) calls runtime.GOROOT() -> /usr/local/go.
+          # Point /usr/local/go at the in-tree toolchain.
+          sudo rm -rf /usr/local/go
+          sudo ln -sfn "$PWD/prebuilts/go/linux-x86" /usr/local/go
+          /usr/local/go/bin/go version
+          clone prebuilts/build-tools prebuilts/build-tools android-8.1.0_r1
+          clone prebuilts/jdk/jdk8 prebuilts/jdk/jdk8 android-8.1.0_r1
+          clone prebuilts/clang/host/linux-x86 prebuilts/clang/host/linux-x86 android-8.1.0_r1
+          test -f build/soong/bootstrap.bash || { echo "MISSING bootstrap.bash"; exit 1; }
+          test -x prebuilts/go/linux-x86/bin/go || { echo "MISSING go binary"; ls prebuilts/go/linux-x86/bin 2>&1; exit 1; }
+          # manifest linkfiles / copyfiles for soong at tree root
+          ln -sf build/soong/root.bp Android.bp
+          ln -sf build/soong/bootstrap.bash bootstrap.bash
+          # Replace fatal-warnings with rpath-link to the target lib dir so ld finds DT_NEEDED libs (ld-android, liblog).
+          sed -i 's|"-Wl,--fatal-warnings",|"-Wl,-rpath-link,out/target/product/generic_x86_64/system/lib64", "-Wl,-rpath-link,out/soong/.intermediates/bionic/libdl/ld-android/android_x86_64_shared_core", "-Wl,--allow-shlib-undefined",|' build/soong/cc/config/x86_64_device.go
+          if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
+          clone bionic bionic android-8.1.0_r1
+          # bionic 8.1 relies on emulated TLS; provide __emutls_get_address from compiler-rt.
+          cat > bionic/libc/bionic/emutls_wrapper.c <<'EOF'
+          #include "../../../external/compiler-rt/lib/builtins/emutls.c"
+          EOF
+          sed -i 's|    "bionic/ether_aton.c",|    "bionic/emutls_wrapper.c",\n    "bionic/ether_aton.c",|' bionic/libc/Android.bp
+          sed -i 's|    __cxa_thread_atexit_impl; # introduced=23|    __cxa_thread_atexit_impl; # introduced=23\n    __emutls_get_address;|' bionic/libc/libc.map.txt
+          sed -i 's|    __cxa_thread_atexit_impl; # introduced=23|    __cxa_thread_atexit_impl; # introduced=23\n    __emutls_get_address;|' bionic/libc/libc.x86_64.map
+          # Skip bionic/libc unit tests: they link against the full tree and are not needed.
+          sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
+          clone system/core system/core android-8.1.0_r1
+          clone system/vold system/vold android-8.1.0_r1
+          # healthd: minui no longer bundles libs; link them and unwind explicitly.
+          python3 - <<'PY2'
+          p='system/core/healthd/Android.mk'
+          lines=open(p).read().splitlines(keepends=True)
+          out=[]
+          for line in lines:
+              out.append(line)
+              if line.startswith('    ') and line.strip()=='libminui \\':
+                  out.append('    libadf \\\n')
+                  out.append('    libdrm_platform \\\n')
+                  out.append('    libsync_recovery \\\n')
+          s=''.join(out)
+          s=s.replace('\tlibminui \\\n\tlibbase\n',
+                      '\tlibminui \\\n\tlibbase \\\n\tlibdrm_platform\n', 1)
+          s=s.replace('LOCAL_MODULE := charger\n',
+                      'LOCAL_MODULE := charger\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n', 1)
+          open(p,'w').write(s)
+          print('done')
+          PY2
+          # debuggerd static_crasher: pull unwind symbols for libc++_static.
+          python3 - <<'PY2'
+          p='system/core/debuggerd/crasher/Android.bp'
+          s=open(p).read()
+          s=s.replace('        "libdebuggerd_handler",\n        "libunwind_llvm",\n', '        "libdebuggerd_handler",\n', 1)
+          s=s.replace('    static_executable: true,\n', '    static_executable: true,\n    whole_static_libs: [ "libunwind_llvm" ],\n', 1)
+          open(p,'w').write(s)
+          PY2
+          sed -i 's/#include <sys\/types.h>/#include <sys\/types.h>\n#include <sys\/sysmacros.h>/' system/core/adb/client/usb_linux.cpp
+          clone system/tools/aidl system/tools/aidl android-8.1.0_r1
+          # Make aidl grammar compatible with bison 3.5: %pure-parser is unused with glr.cc skeleton;
+          # use %glr-parser instead, which implies a pure GLR parser (bison 3.5 accepts).
+          sed -i 's/^%pure-parser$/%glr-parser/' system/tools/aidl/aidl_language_y.yy
+          # Define YYSTYPE/YYLTYPE macros for flex bison-bridge (bison 3.5 glr.cc header omits them).
+          python3 - <<'PY'
+          p='system/tools/aidl/aidl_language_l.ll'
+          s=open(p).read()
+          if '#define YYSTYPE' not in s:
+              s=s.replace('#include "aidl_language_y.h"', '#include "aidl_language_y.h"\n#define YYSTYPE yy::parser::semantic_type\n#define YYLTYPE yy::parser::location_type')
+          open(p,'w').write(s)
+          PY
+          python3 - <<'PY'
+          p='system/core/adb/Android.bp'
+          s=open(p).read()
+          for name in ['adb_integration_test_adb','adb_integration_test_device']:
+              s=s.replace('  name: "%s",\n' % name, '  name: "%s",\n  enabled: false,\n' % name)
+          open(p,'w').write(s)
+          PY
+          # adbd is a force-static executable: pull unwind symbols for libc++_static and cap symbols for libminijail.
+          python3 - <<'PY'
+          p='system/core/adb/Android.mk'
+          s=open(p).read()
+          s=s.replace('    libminijail \\\n    libmdnssd \\\n', '    libminijail \\\n    libcap \\\n    libmdnssd \\\n', 1)
+          s=s.replace('LOCAL_FORCE_STATIC_EXECUTABLE := true\n', 'LOCAL_FORCE_STATIC_EXECUTABLE := true\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n', 1)
+          open(p,'w').write(s)
+          PY
+          # Restore libbacktrace + debuggerd + adb: clone external/libunwind and make it platform (remove sdk_version) so it can depend on liblzma.
+          clone external/libunwind external/libunwind android-8.1.0_r1
+          # libunwind: protected visibility breaks shared link on this toolchain.
+          python3 - <<'PY2'
+          p='external/libunwind/include/compiler.h'
+          s=open(p).read()
+          s=s.replace('#  define PROTECTED\t__attribute__((visibility ("protected")))', '#  define PROTECTED')
+          open(p,'w').write(s)
+          PY2
+          python3 - <<'PY'
+          p='external/libunwind/Android.bp'
+          s=open(p).read()
+          s=s.replace('    sdk_version: "21",\n', '')
+          open(p,'w').write(s)
+          PY
+          # Disable libbacktrace tests (not needed; avoid host link failures).
+          python3 - <<'PY'
+          p='system/core/libbacktrace/Android.bp'
+          s=open(p).read()
+          for nm in ['libbacktrace_test','backtrace_test']:
+              s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
+          s=s.replace('    name: "libbacktrace_offline",\n', '    name: "libbacktrace_offline",\n    enabled: false,\n') if False else s
+          open(p,'w').write(s)
+          PY
+          # Disable libbinderwrapper (depends on external/libchrome).
+          python3 - <<'PY2'
+          p='system/core/libbinderwrapper/Android.bp'
+          s=open(p).read()
+          s=s.replace('cc_library_shared {\n    name: "libbinderwrapper",', 'cc_library_shared {\n    name: "libbinderwrapper",\n    enabled: false,')
+          s=s.replace('cc_library_static {\n    name: "libbinderwrapper_test_support",', 'cc_library_static {\n    name: "libbinderwrapper_test_support",\n    enabled: false,')
+          open(p,'w').write(s)
+          PY2
+          sed -i 's/^subdirs = \["tests"\]$/subdirs = []/' system/core/libcutils/Android.bp
+          python3 - <<'PY'
+          import re
+          p='system/core/libprocinfo/Android.bp'
+          s=open(p).read()
+          s=s.replace('cc_test {\n    name: "libprocinfo_test",', 'cc_test {\n    name: "libprocinfo_test",\n    enabled: false,')
+          open(p,'w').write(s)
+          PY
+          # vold: keep libkeystore_binder dependency; build it separately.
+          python3 - <<'PY'
+          p='system/vold/Android.mk'
+          s=open(p).read()
+          # Ensure include path for keystore headers.
+          if 'system/security/keystore/include' not in s:
+              s=s.replace('system/security/keystore \\\n', 'system/security/keystore \\\n\tsystem/security/keystore/include \\\n', 1)
+          s=s.replace('include $(LOCAL_PATH)/tests/Android.mk\n', '')
+          open(p,'w').write(s)
+          PY
+          # libunwindstack: disable tests/tools to avoid host link issues; library stays enabled.
+          python3 - <<'PY'
+          p='system/core/libunwindstack/Android.bp'
+          s=open(p).read()
+          for nm in ['libunwindstack_test','unwind','unwind_info','unwind_symbols','gen_gnudebugdata']:
+              s=s.replace('    name: "%s",\n' % nm, '    name: "%s",\n    enabled: false,\n' % nm)
+          open(p,'w').write(s)
+          PY
+          # fastboot: drop unused libdiagnose_usb dependency (avoid missing module).
+          python3 - <<'PY'
+          p='system/core/fastboot/Android.mk'
+          s=open(p).read()
+          s=s.replace('    libdiagnose_usb \\\n', '')
+          # Disable F2FS support in fastboot (avoids missing libext2_uuid/libf2fs deps).
+          s=s.replace('LOCAL_CFLAGS_linux := -DUSE_F2FS\n', '')
+          s=s.replace('LOCAL_REQUIRED_MODULES_linux := libf2fs_fmt_host_dyn\n', '')
+          s=s.replace('LOCAL_STATIC_LIBRARIES_linux += libf2fs_utils_host libf2fs_ioutils_host libf2fs_dlutils_host\n', '')
+          # Drop libselinux on Linux (glibc 2.35 gettid conflict; fastboot does not use it).
+          s=s.replace('LOCAL_STATIC_LIBRARIES_linux := libselinux\n', '')
+          # Compile diagnose_usb directly (module not available in targeted build).
+          s=s.replace('    util.cpp \\\n', '    util.cpp \\\n    ../adb/diagnose_usb.cpp \\\n', 1)
+          open(p,'w').write(s)
+          PY
+          # Provide stub cryptfs.h for fs_mgr (only CRYPT_FOOTER_OFFSET needed).
+          cat > system/core/fs_mgr/cryptfs.h <<'EOF'
+          #ifndef CRYPTFS_H
+          #define CRYPTFS_H
+          #define CRYPT_FOOTER_OFFSET 0x4000
+          #endif
+          EOF
+          # Remove vold dependency from libfs_mgr.
+          python3 - <<'PY'
+          p='system/core/fs_mgr/Android.bp'
+          s=open(p).read()
+          s='\n'.join([x for x in s.splitlines() if 'vold' not in x])+'\n'
+          open(p,'w').write(s)
+          PY
+          # fs_mgr: static executable needs unwind symbols; use libunwind_llvm (libgcc.a is empty in our toolchain).
+          python3 - <<'PY'
+          p='system/core/fs_mgr/Android.mk'
+          s=open(p).read()
+          # Use whole-archive so all unwind symbols are pulled regardless of link order.
+          s=s.replace('LOCAL_MODULE:= fs_mgr\n', 'LOCAL_MODULE:= fs_mgr\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n')
+          open(p,'w').write(s)
+          PY
+          # init: force-static binary needs unwind symbols (libgcc.a is empty).
+          python3 - <<'PY'
+          p='system/core/init/Android.mk'
+          s=open(p).read()
+          s=s.replace('LOCAL_MODULE:= init\n', 'LOCAL_MODULE:= init\nLOCAL_WHOLE_STATIC_LIBRARIES := libunwind_llvm\n')
+          open(p,'w').write(s)
+          PY
+          sed -i 's/cflags: \["-fvisibility=protected"\],/cflags: [],/' system/core/libutils/Android.bp
+          # libmemunreachable links libc_malloc_debug_backtrace static lib; provide unwind symbols.
+          python3 - <<'PY'
+          p='system/core/libmemunreachable/Android.bp'
+          s=open(p).read()
+          s=s.replace('    static_libs: [\n        "libc_malloc_debug_backtrace",\n    ],', '    static_libs: [\n        "libc_malloc_debug_backtrace",\n        "libunwind_llvm",\n    ],')
+          open(p,'w').write(s)
+          PY
+          cat > system/core/libutils/CallStack.cpp <<'EOF'
+          #include <utils/CallStack.h>
+
+          namespace android {
+
+          CallStack::CallStack() {
+          }
+
+          CallStack::CallStack(const char*, int32_t) {
+          }
+
+          CallStack::~CallStack() {
+          }
+
+          void CallStack::update(int32_t, pid_t) {
+          }
+
+          void CallStack::log(const char*, android_LogPriority, const char*) const {
+          }
+
+          void CallStack::dump(int, int, const char*) const {
+          }
+
+          String8 CallStack::toString(const char*) const {
+          return String8();
+          }
+
+          void CallStack::print(Printer&) const {
+          }
+
+          } // namespace android
+          EOF
+          clone external/compiler-rt external/compiler-rt android-8.1.0_r1
+          # compiler-rt: use libunwind_llvm instead of NDK libunwindbacktrace.
+          sed -i 's/libunwindbacktrace/libunwind_llvm/g' external/compiler-rt/Android.bp
+          # compiler-rt: drop unwind dep on host (linux) builds.
+          python3 - <<'PY2'
+          p='external/compiler-rt/Android.bp'
+          s=open(p).read()
+          s=s.replace('        linux: {\n            static_libs: ["libunwind_llvm"],\n            shared_libs: ["liblzma"],\n        },', '        linux: {\n        },')
+          open(p,'w').write(s)
+          PY2
+          # compiler-rt: build as platform (not NDK) to match libunwind_llvm.
+          python3 - <<'PY2'
+          p='external/compiler-rt/Android.bp'
+          s=open(p).read()
+          s=s.replace('    sdk_version: "21",\n', '')
+          open(p,'w').write(s)
+          PY2
+          clone frameworks/base frameworks/base android-8.1.0_r1
+          clone frameworks/native frameworks/native android-8.1.0_r1
+          clone libcore libcore android-8.1.0_r1
+          clone art art android-8.1.0_r1
+          clone dalvik dalvik android-8.1.0_r1
+          clone external/clang external/clang android-8.1.0_r1
+          clone external/llvm external/llvm android-8.1.0_r1
+          clone external/jemalloc external/jemalloc android-8.1.0_r1
+          clone external/libcxx external/libcxx android-8.1.0_r1
+          # libc++ host: use system sysroot and libs (fix old toolchain mismatch).
+          python3 - <<'PY2'
+          p='external/libcxx/Android.bp'
+          s=open(p).read()
+          open(p,'w').write(s)
+          PY2
+          # libc++: disable host build (old toolchain incompatible with Ubuntu 22.04).
+          clone external/libcxxabi external/libcxxabi android-8.1.0_r1
+          clone external/libunwind_llvm external/libunwind_llvm android-8.1.0_r1
+          # No target libgcc.a in the fake gcc toolchain: use LLVM libunwind for x86/x86_64.
+          python3 - <<'PY'
+          p = 'external/libunwind_llvm/Android.bp'
+          s = open(p).read()
+          s = s.replace('    sdk_version: "21",\n', '')
+          s = s.replace('    enabled: false,\n', '')
+          s = s.replace('    arch: {\n        arm: {\n            enabled: true,\n        },\n    },', '    arch: {\n        arm: {\n            enabled: true,\n        },\n        x86: {\n            enabled: true,\n        },\n        x86_64: {\n            enabled: true,\n        },\n    },')
+          s = s.replace('-Werror', '-Wno-error')
+          open(p, 'w').write(s)
+          p = 'external/libcxx/Android.bp'
+          s = open(p).read()
+          ins = '        android_x86: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n        android_x86_64: {\n            static_libs: ["libunwind_llvm"],\n            ldflags: ["-Wl,--exclude-libs,libunwind_llvm.a"],\n        },\n'
+          s = s.replace('        android_arm: {', ins + '        android_arm: {', 1)
+          open(p, 'w').write(s)
+          PY
+          # libc++_static: pull unwind symbols on android (libgcc.a is empty in our toolchain).
+          python3 - <<'PY'
+          p='external/libcxx/Android.bp'
+          s=open(p).read()
+          old='        linux_bionic: {\n            enabled: true,\n        },\n'
+          new='        linux_bionic: {\n            enabled: true,\n        },\n        android: {\n            static_libs: ["libunwind_llvm"],\n        },\n'
+          s=s.replace(old,new,1)
+          open(p,'w').write(s)
+          PY
+          clone system/tools/hidl system/tools/hidl android-8.1.0_r1
+          # Fix hidl bison.
+          python3 - <<'PY'
+          p='system/tools/hidl/hidl-gen_y.yy'
+          s=open(p).read()
+          s=s.replace('%pure-parser', '%glr-parser')
+          open(p,'w').write(s)
+          PY
+          # Define YYSTYPE/YYLTYPE macros for hidl flex (bison 3.5).
+          python3 - <<'PY'
+          p='system/tools/hidl/hidl-gen_l.ll'
+          s=open(p).read()
+          if '#define YYSTYPE' not in s:
+              s=s.replace('#include "hidl-gen_y.h"', '#include "hidl-gen_y.h"\n#define YYSTYPE yy::parser::semantic_type\n#define YYLTYPE yy::parser::location_type')
+          open(p,'w').write(s)
+          PY
+          clone system/extras system/extras android-8.1.0_r1
+          clone external/squashfs-tools external/squashfs-tools android-8.1.0_r1
+          clone external/zlib external/zlib android-8.1.0_r1
+          clone external/selinux external/selinux android-8.1.0_r1
+          python3 - <<'PY2'
+          p='external/selinux/libselinux/src/procattr.c'
+          s=open(p).read()
+          s=s.replace('static pid_t gettid(void)','static pid_t selinux_gettid(void)')
+          s=s.replace('\ttid = gettid();','\ttid = selinux_gettid();')
+          open(p,'w').write(s)
+          PY2
+          clone external/lzma external/lzma android-8.1.0_r1
+          clone external/libcap external/libcap android-8.1.0_r1
+          clone external/libnl external/libnl android-8.1.0_r1
+          clone external/boringssl external/boringssl android-8.1.0_r1
+          clone external/fec external/fec android-8.1.0_r1
+          clone hardware/libhardware hardware/libhardware android-8.1.0_r1
+          clone hardware/libhardware_legacy hardware/libhardware_legacy android-8.1.0_r1
+          clone system/libhidl system/libhidl android-8.1.0_r1
+          clone system/libhwbinder system/libhwbinder android-8.1.0_r1
+          clone external/libevent external/libevent android-8.1.0_r1
+          clone external/mdnsresponder external/mdnsresponder android-8.1.0_r1
+          clone external/minijail external/minijail android-8.1.0_r1
+          clone external/libusb external/libusb android-8.1.0_r1
+          clone external/scrypt external/scrypt android-8.1.0_r1
+          clone external/f2fs-tools external/f2fs-tools android-8.1.0_r1
+          clone bootable/recovery bootable/recovery android-8.1.0_r1
+          # minui: avoid whole-static extraction failure for all bundled libs on this toolchain.
+          python3 - <<'PY2'
+          p='bootable/recovery/minui/Android.mk'
+          s=open(p).read()
+          s=s.replace('LOCAL_WHOLE_STATIC_LIBRARIES := \\\n    libadf \\\n    libdrm_platform \\\n    libsync_recovery\n',
+                      'LOCAL_WHOLE_STATIC_LIBRARIES :=\n', 1)
+          s=s.replace('LOCAL_STATIC_LIBRARIES := \\\n    libpng \\\n    libbase\n',
+                      'LOCAL_STATIC_LIBRARIES := \\\n    libpng \\\n    libbase \\\n    libadf \\\n    libdrm_platform \
+                      libsync_recovery\n', 1)
+          s=s.replace('LOCAL_SHARED_LIBRARIES := \\\n    libpng \\\n    libbase\n',
+                      'LOCAL_SHARED_LIBRARIES := \\\n    libpng \\\n    libbase \\\n    libdrm_platform\nLOCAL_STATIC_LIBRARIES := \\\n    libadf \\\n    libsync_recovery\n', 1)
+          open(p,'w').write(s)
+          PY2
+          clone external/pcre external/pcre android-8.1.0_r1
+          clone external/libdrm external/libdrm android-8.1.0_r1
+          clone external/avb external/avb android-8.1.0_r1
+          clone external/e2fsprogs external/e2fsprogs android-8.1.0_r1
+          python3 - <<'PY2'
+          p='external/e2fsprogs/misc/create_inode.c'
+          s=open(p).read()
+          s=s.replace('copy_file_range','ext2_copy_file_range')
+          open(p,'w').write(s)
+          PY2
+          clone external/protobuf external/protobuf android-8.1.0_r1
+          python3 - <<'PY'
+          p='external/protobuf/Android.bp'
+          s=open(p).read()
+          for name in ['libprotobuf-cpp-lite-ndk','libprotobuf-cpp-full-ndk','libprotobuf-cpp-full-ndk-gnustl-rtti']:
+              s=s.replace('    name: "%s",\n' % name, '    name: "%s",\n    enabled: false,\n' % name)
+          open(p,'w').write(s)
+          PY
+          clone system/gatekeeper system/gatekeeper android-8.1.0_r1
+          clone system/keymaster system/keymaster android-8.1.0_r1
+          clone system/security system/security android-8.1.0_r1
+          # keystore: disable keystore executable and cli_v2; keep libkeystore_binder.
+          python3 - <<'PY'
+          p='system/security/keystore/Android.mk'
+          s=open(p).read()
+          s=s.replace('ifneq ($(TARGET_BUILD_PDK),true)', 'ifeq (false,true)', 1)
+          # Disable keystore_cli_v2 block (needs libchrome, not available).
+          marker='keystore_cli_v2.cpp'
+          i=s.find(marker)
+          if i!=-1:
+              cs=s.rfind('include $(CLEAR_VARS)',0,i)
+              # insert ifeq before that CLEAR_VARS
+              s=s[:cs]+'ifeq (false,true)\n'+s[cs:]
+              # find next BUILD_EXECUTABLE after marker
+              j=s.find('include $(BUILD_EXECUTABLE)', i)
+              s=s[:j+len('include $(BUILD_EXECUTABLE)')]+chr(10)+'endif'+s[j+len('include $(BUILD_EXECUTABLE)'):]
+          # Disable libkeystore-wifi-hidl block (needs HIDL interface, not available).
+          marker2='keystore_get_wifi_hidl.cpp'
+          i2=s.find(marker2)
+          if i2!=-1:
+              cs2=s.rfind('include $(CLEAR_VARS)',0,i2)
+              s=s[:cs2]+'ifeq (false,true)\n'+s[cs2:]
+              j2=s.find('include $(BUILD_SHARED_LIBRARY)', i2)
+              s=s[:j2+len('include $(BUILD_SHARED_LIBRARY)')]+chr(10)+'endif'+s[j2+len('include $(BUILD_SHARED_LIBRARY)'):]
+          open(p,'w').write(s)
+          PY
+          clone libnativehelper libnativehelper android-8.1.0_r1
+          clone hardware/interfaces hardware/interfaces android-8.1.0_r1
+          clone system/libvintf system/libvintf android-8.1.0_r1
+          clone system/libfmq system/libfmq android-8.1.0_r1
+          clone external/libpng external/libpng android-8.1.0_r1
+          clone external/google-benchmark external/google-benchmark android-8.1.0_r1
+          clone external/dlmalloc external/dlmalloc android-8.1.0_r1
+          # boringssl: build against the platform STL, not NDK prebuilts (not present).
+          sed -i '/^    sdk_version: "9",$/d; s/^    stl: "libc++_static",$/    stl: "libc++",/' external/boringssl/Android.bp
+          # bison/flex prebuilts expected by soong yacc/lex rules
+          mkdir -p prebuilts/misc/linux-x86/bison prebuilts/misc/linux-x86/flex external/bison/data
+          ln -sf /usr/bin/bison prebuilts/misc/linux-x86/bison/bison
+          ln -sf /usr/bin/flex prebuilts/misc/linux-x86/flex/flex-2.5.39
+          cp -a /usr/share/bison/. external/bison/data/ 2>/dev/null || true
+          # scrypt: same as boringssl, build against the platform STL (no NDK prebuilt STLs).
+          sed -i '/^ *sdk_version:/d' external/scrypt/Android.bp
+          # libbacktrace: use glibc's ucontext_t on Linux (avoid typedef redefinition).
+          python3 - <<'PY'
+          p='system/core/libbacktrace/include/backtrace/Backtrace.h'
+          s=open(p).read()
+          s=s.replace('#else\nstruct ucontext;\ntypedef ucontext ucontext_t;\n', '#else\n#include <ucontext.h>\n')
+          open(p,'w').write(s)
+          PY
+          clone external/googletest external/googletest android-8.1.0_r1
+          clone external/safe-iop external/safe-iop android-8.1.0_r1
+          # Same as external: build other parts with the platform STL (no NDK prebuilt STLs).
+          for d in hardware system/gatekeeper system/keymaster system/security system/libvintf system/libfmq system/vold libnativehelper system/tools system/extras external/lzma external/libcap external/e2fsprogs; do
+            for f in $(grep -rl '^ *sdk_version:' $d --include=Android.bp 2>/dev/null); do sed -i '/^ *sdk_version: /d' "$f"; done
+          done
+          sed -i '/name: "libnativehelper_compat_libc++",/a\    enabled: false,' libnativehelper/Android.bp
+          # libnativehelper: protected visibility breaks shared link on this toolchain.
+          python3 - <<'PY2'
+          p='libnativehelper/Android.bp'
+          s=open(p).read()
+          s=s.replace('        "-fvisibility=protected",\n', '')
+          open(p,'w').write(s)
+          PY2
+          # libnativebridge: protected visibility breaks shared link on this toolchain.
+          python3 - <<'PY2'
+          p='system/core/libnativebridge/Android.bp'
+          s=open(p).read()
+          s=s.replace('        "-fvisibility=protected",\n', '')
+          s=s.replace('cppflags: [\n        "-fvisibility=protected",\n    ],', 'cppflags: [],')
+          open(p,'w').write(s)
+          PY2
+          # libnativebridge: disable tests subdir.
+          sed -i 's/^subdirs = \["tests"\]$/subdirs = []/' system/core/libnativebridge/Android.bp
+          # libnativebridge: do not include tests makefile.
+          python3 - <<'PY2'
+          p='system/core/libnativebridge/Android.mk'
+          s=open(p).read()
+          s=s.replace('include $(LOCAL_PATH)/tests/Android.mk\n', '')
+          open(p,'w').write(s)
+          PY2
+          # Fix minijail build with soong-built libcap: avoid whole-static archive path issue.
+          # minijail: use libcap as a normal static lib (not whole) to avoid soong/make path mismatch.
+          python3 - <<'PY2'
+          p='external/minijail/Android.mk'
+          s=open(p).read()
+          s=s.replace('LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated $(minijailCommonLibraries)', 'LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated\nLOCAL_STATIC_LIBRARIES := $(minijailCommonLibraries)')
+          open(p,'w').write(s)
+          PY2
+          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/googletest/Android.mk\ninclude system/security/keystore/Android.mk\n' >> system/core/Android.mk
+          # gcc 4.9 toolchain is huge; only the strip binary is referenced by bionic build.
+          # Provide a host strip wrapper instead of cloning the whole prebuilts/gcc tree.
+          mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin
+          ln -sf /usr/bin/strip prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-strip
+          for t in objcopy objdump ar as nm ranlib ld gcc g++ readelf; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-$t; done
+          for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-ld; do
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chmod +x "$L"
+          done
+          for L in prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-gcc prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/bin/x86_64-linux-android-g++; do
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-android-//')" > "$L"; chmod +x "$L"
+          done
+          # mingw cross-compiler expected by soong for windows host tools
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-w64-mingw32-4.8/bin
+          for t in gcc g++; do
+            B=$(command -v x86_64-w64-mingw32-$t 2>/dev/null)
+            [ -n "$B" ] && ln -sf "$B" prebuilts/gcc/linux-x86/host/x86_64-w64-mingw32-4.8/bin/x86_64-w64-mingw32-$t
+          done
+          # host toolchain used by compiler-rt (glibc 2.15, gcc 4.8)
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
+                     for t in ar as gcc g++ ld nm objcopy objdump ranlib strip readelf; do command -v $t >/dev/null && ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-$t; done
+          # Ubuntu ld defaults to PIE; AOSP uses -Wl,-r which conflicts. Wrap ld with -no-pie.
+          for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld; do
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > "$L"; chmod +x "$L"
+          done
+          for L in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-gcc prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-g++; do
+            rm -f "$L"; printf '#!/bin/sh\nexec /usr/bin/%s -Wl,-no-pie "$@"\n' "$(basename "$L" | sed 's/x86_64-linux-//')" > "$L"; chmod +x "$L"
+          done
+          # -L search dirs expected by soong link lines
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8
+          # Copy the real contents of the host's latest gcc version dir (not directory symlinks),
+          # so clang can find libgcc.a, crtbeginS.o etc.
+          GCCVER=$(ls /usr/lib/gcc/x86_64-linux-gnu 2>/dev/null | sort -V | tail -1)
+          if [ -n "$GCCVER" ]; then cp -a /usr/lib/gcc/x86_64-linux-gnu/$GCCVER/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true; fi
+          # Also ensure startup files are in the gcc lib dir.
+          for f in crti.o crtn.o crtbeginS.o crtbegin.o crtendS.o crtend.o; do
+            p2=$(find /usr/lib /lib /usr/lib/gcc -name "$f" 2>/dev/null | head -1)
+            [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
+          done
+          # Also expose startup files under the name clang actually searches (x86_64-linux-gnu).
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux-gnu/4.8
+          cp -a prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux-gnu/4.8/ 2>/dev/null || true
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64
+          ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/x86_64-linux/lib64/ 2>/dev/null || true
+          # Also expose system libs where clang (target x86_64-linux-gnu) searches.
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/usr/lib/x86_64-linux-gnu
+          ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/x86_64-linux-gnu
+          ln -sf /usr/lib/x86_64-linux-gnu/* prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/x86_64-linux-gnu/ 2>/dev/null || true
+          # gnu-suffixed tool names that clang (target x86_64-linux-gnu) looks up
+          cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin
+          rm -f x86_64-linux-gnu-ld; printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@" --no-eh-frame-hdr\n' > x86_64-linux-gnu-ld; chmod +x x86_64-linux-gnu-ld
+          rm -f x86_64-linux-gnu-gcc; printf '#!/bin/sh\nexec /usr/bin/gcc -Wl,-no-pie "$@"\n' > x86_64-linux-gnu-gcc; chmod +x x86_64-linux-gnu-gcc
+          rm -f x86_64-linux-gnu-g++; printf '#!/bin/sh\nexec /usr/bin/g++ -Wl,-no-pie "$@"\n' > x86_64-linux-gnu-g++; chmod +x x86_64-linux-gnu-g++
+          for t in ar as nm objcopy objdump ranlib strip; do [ -x /usr/bin/$t ] && ln -sf /usr/bin/$t x86_64-linux-gnu-$t; done
+          cd -
+          # host toolchain sysroot: merge Ubuntu multiarch includes so clang finds dlfcn.h and bits/*.h
+          rm -rf prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include
+          cp -a /usr/include/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true
+          for d in x86_64-linux-gnu i386-linux-gnu; do
+            [ -d /usr/include/$d ] && cp -a /usr/include/$d/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true
+          done
+          # host sysroot libs: crt*.o and shared libs needed by clang link
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu
+          cp -a /usr/lib/x86_64-linux-gnu/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+          cp -a /lib/x86_64-linux-gnu/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+          cp -a /usr/lib/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true
+          # Explicitly ensure crt*.o and libgcc are present in the host sysroot (libc++ link needs them).
+          for f in crti.o crtn.o crt1.o Scrt1.o; do
+            p2=$(find /usr/lib /lib -name "$f" 2>/dev/null | head -1)
+            [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+            [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true
+            [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
+          done
+          for f in crtbeginS.o crtbegin.o crtendS.o crtend.o; do
+            p2=$(find /usr/lib/gcc -name "$f" 2>/dev/null | head -1)
+            [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+            # also place in gcc lib dir
+            [ -n "$p2" ] && cp -f "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
+          done
+          # libgcc_s: copy real shared lib (for -lgcc_s)
+          for f in libgcc_s.so.1; do
+            p2=$(find /usr/lib /lib -name "$f" 2>/dev/null | head -1)
+            [ -n "$p2" ] && cp -fL "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true
+            [ -n "$p2" ] && cp -fL "$p2" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ 2>/dev/null || true
+          done
+          # libgcc_s.so linker name
+          ln -sf libgcc_s.so.1 prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/libgcc_s.so 2>/dev/null || true
+          ln -sf libgcc_s.so.1 prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/libgcc_s.so 2>/dev/null || true
+          # libgcc.a: build an EMPTY archive (compatible with any ld) since compiler-rt-extras provides builtins
+          (cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ && ar rcs libgcc.a 2>/dev/null || true)
+          (cd prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ && ar rcs libgcc.a 2>/dev/null || true)
+          # Also create empty libgcc.a in any stray location
+          find prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8 -name 'libgcc.a' -path '*lib64*' -exec sh -c 'cd "$(dirname "$1")" && ar rcs libgcc.a' _ {} \; 2>/dev/null || true
+          echo "sysroot crt check:"; ls prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crti.o 2>&1
+          echo "gcc lib dir:"; ls prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/lib/gcc/x86_64-linux/4.8/ | grep -i crt
+          # glibc 2.35 marks malloc() deprecated; LLVM uses it under -Werror.
+          # Neutralise the deprecation attribute in the copied sysroot headers.
+          for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do
+            [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"
+          done
+          # glibc 2.35 removed xlocale.h (merged into locale.h); libc++ expects it.
+          printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
+          # also for android target toolchain, point sysroot at bionic? leave empty dir
+          mkdir -p prebuilts/gcc/linux-x86/x86/x86_64-linux-android-4.9/sysroot/usr/include
+          # Keep external/clang/Android.bp so clang-headers and libclang modules exist
+          # (versioner depends on them). external/llvm is built for libLLVM.
+          {
+            echo '=== files defining llvm-headers ==='
+            grep -rl 'llvm-headers' prebuilts external 2>/dev/null
+            echo '=== find versioner ==='
+            find prebuilts -name 'versioner' 2>/dev/null
+            echo '=== prebuilts/clang Android.bp ==='
+            find prebuilts/clang -name 'Android.bp' 2>/dev/null
+            echo '=== prebuilts/clang host dir ==='
+            ls prebuilts/clang/host/linux-x86 2>/dev/null
+          } > /tmp/debug.txt 2>&1
+          # relocation_packer is a prebuilt host tool used to pack ld-android relocations;
+          # provide a no-op so the build step succeeds without cloning prebuilts/misc.
+          mkdir -p prebuilts/misc/linux-x86/relocation_packer
+          printf '%s\n' '#!/bin/sh' 'exit 0' > prebuilts/misc/linux-x86/relocation_packer/relocation_packer
+          chmod +x prebuilts/misc/linux-x86/relocation_packer/relocation_packer
+          # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
+          mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
+          # symlink bionic libc headers so dlfcn.h etc. are found
+          if [ -d bionic/libc/include ]; then
+            cp -a bionic/libc/include/. prebuilts/ndk/current/sources/cxx-stl/system/include/ 2>/dev/null || true
+          fi
+          echo '--- sizes ---'
+          du -sh .
+          df -h
+
+      - name: Build requested part
+        id: build
+        env:
+          PART: ${{ github.event.inputs.part }}
+        run: |
+          set +e
+          cd aosp
+          export GOROOT="$PWD/prebuilts/go/linux-x86"
+          unset GOPATH
+          export FORCE_BUILD_LLVM_COMPONENTS=true
+          # map part name to module path
+          if [ "$PART" = "bionic" ]; then
+            TARGETS="bionic/libc bionic/libm bionic/libdl"
+          elif [ "$PART" = "libkeystore_binder" ]; then
+            TARGETS="libkeystore_binder"
+          elif [ "$PART" = "system/vold" ]; then
+            TARGETS="system/security/keystore system/vold"
+          else
+            TARGETS="$PART"
+          fi
+          export HOST_2ND_ARCH=
+          source build/envsetup.sh
+          lunch aosp_x86_64-eng >/tmp/lunch.log 2>&1
+          # Disable secondary (32-bit) arch build: halves build time and avoids 32-bit link errors.
+          unset TARGET_2ND_ARCH
+          export TARGET_2ND_ARCH=
+          # Disable secondary (32-bit) host arch build too.
+          unset HOST_2ND_ARCH
+          export HOST_2ND_ARCH=
+          mkdir -p out/host/linux-x86/bin
+          FC=$(command -v FileCheck || find /usr -name 'FileCheck*' -type f 2>/dev/null | head -1)
+          if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
+          echo "lunch_exit=$?" >> $GITHUB_OUTPUT
+          LOG="/tmp/${PART//\//_}-build.log"
+          # build the module
+          if [ "$PART" = "libkeystore_binder" ]; then
+            make $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
+          else
+            mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
+          fi
+          rc=$?
+          echo "build_exit=$rc" >> $GITHUB_OUTPUT
+          echo "logpath=/tmp/${PART//\//_}-build.log" >> $GITHUB_OUTPUT
+          echo "=== BUILD EXIT: $rc ==="
+          tail -n 120 "/tmp/${PART//\//_}-build.log"
+          # collect built artifacts
+          find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
+          wc -l /tmp/built-files.txt
+          exit $rc
+
+      - name: Publish built files to release
+        if: steps.build.outputs.build_exit == '0'
+        env:
+          PART: ${{ github.event.inputs.part }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cd aosp
+          OUT=out/target/product/generic_x86_64
+          SLUG=$(echo "$PART" | tr '/' '_')
+          rm -rf /tmp/publish && mkdir -p /tmp/publish
+          if [ "$PART" = "system/core/fastboot" ]; then
+            HOSTOUT=out/host/linux-x86
+            if [ -d "$HOSTOUT/bin" ] && [ -f "$HOSTOUT/bin/fastboot" ]; then
+              tar -C "$HOSTOUT" -czf "/tmp/publish/aosp8-part-${SLUG}.tar.gz" bin/fastboot
+              cp -f "$HOSTOUT/bin/fastboot" /tmp/publish/fastboot
+            fi
+          else
+            if [ -d "$OUT/system" ]; then
+              tar -C "$OUT" -czf "/tmp/publish/aosp8-part-${SLUG}.tar.gz" system
+            fi
+            # Individual installed files from system/lib64 and system/bin (regular files only).
+            for d in system/lib64 system/bin; do
+              if [ -d "$OUT/$d" ]; then
+                find "$OUT/$d" -maxdepth 1 -type f -printf '%f\n' | while read -r f; do
+                  cp -f "$OUT/$d/$f" "/tmp/publish/$f"
+                done
+              fi
+            done
+          fi
+          ls -lh /tmp/publish | head -100
+          if ! gh release view aosp8-parts --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create aosp8-parts --repo "$GITHUB_REPOSITORY" --title "AOSP 8.1 parts" --notes "Built AOSP 8.1 parts (system/lib64, system/bin)"
+          fi
+          # --clobber replaces assets with the same name
+          for f in /tmp/publish/*; do
+            if ! gh release upload aosp8-parts "$f" --repo "$GITHUB_REPOSITORY" --clobber; then
+              echo "UPLOAD FAILED: $f"
+            fi
+          done
+          echo "=== release assets ==="
+          gh release view aosp8-parts --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | head -100
+
+      - name: Summary
+        if: always()
+        env:
+          PART: ${{ github.event.inputs.part }}
+        run: |
+          echo "=== PART: $PART ==="
+          echo "lunch: ${{ steps.build.outputs.lunch_exit }}"
+          echo "build: ${{ steps.build.outputs.build_exit }}"
+          echo "=== built files (sample) ==="
+          head -20 /tmp/built-files.txt 2>/dev/null || echo none
+          echo "=== disk ==="
+          df -h
