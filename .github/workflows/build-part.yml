@@ -157,6 +157,11 @@ jobs:
           if [ -z "$CRTN" ]; then touch /tmp/crtn.o; CRTN=/tmp/crtn.o; fi
           cp "$CRTN" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crtn.o 2>/dev/null || true
           cp "$CRTN" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/crtn.o 2>/dev/null || true
+          # Provide libgcc and libgcc_s
+          LIBGCC=$(find /usr/lib/gcc /usr/lib/x86_64-linux-gnu -name 'libgcc.a' 2>/dev/null | head -1)
+          LIBGCCS=$(find /usr/lib/gcc /usr/lib/x86_64-linux-gnu -name 'libgcc_s.so*' 2>/dev/null | head -1)
+          if [ -n "$LIBGCC" ]; then cp "$LIBGCC" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true; cp "$LIBGCC" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true; fi
+          if [ -n "$LIBGCCS" ]; then cp "$LIBGCCS" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true; cp "$LIBGCCS" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true; fi
           # Patch cxx_stl_setup.mk and Android.bp files to drop libunwind_llvm dependency
           sed -i '/libunwind_llvm/d' build/core/cxx_stl_setup.mk
           sed -i '/libunwind_llvm/d' bionic/libc/malloc_debug/Android.bp
