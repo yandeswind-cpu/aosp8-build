@@ -141,8 +141,8 @@ jobs:
           printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
           for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"; done
           # Provide crtendS.o for host libc++ link
-          CRTENDS=$(find /usr/lib/gcc -name 'crtendS.o' 2>/dev/null | head -1)
-          if [ -n "$CRTENDS" ]; then mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu; cp "$CRTENDS" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/ 2>/dev/null || true; cp "$CRTENDS" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true; fi
+          CRTEND=$(find /usr/lib/gcc -name 'crtend.o' 2>/dev/null | head -1)
+          if [ -n "$CRTEND" ]; then mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib; cp "$CRTEND" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/x86_64-linux-gnu/crtendS.o 2>/dev/null || true; cp "$CRTEND" prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/crtendS.o 2>/dev/null || true; fi
           rm -f aosp/external/clang/Android.bp
           # Disable 32-bit 2nd arch for arm64 to avoid host ld emulation issue
           sed -i '/^TARGET_2ND_ARCH := arm$/d' build/target/board/generic_arm64/BoardConfig.mk
