@@ -170,7 +170,7 @@ jobs:
           mkdir -p out/host/linux-x86/bin
           FC=$(command -v FileCheck || find /usr -name 'FileCheck*' -type f 2>/dev/null | head -1)
           if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
-          mmm $TARGETS -j2 >> "/tmp/${PART//\//_}-build.log" 2>&1
+          mmm $TARGETS TARGET_2ND_ARCH= -j2 >> "/tmp/${PART//\//_}-build.log" 2>&1
           rc=$?
           echo "build_exit=$rc" >> $GITHUB_OUTPUT
           echo "logpath=/tmp/${PART//\//_}-build.log" >> $GITHUB_OUTPUT
