@@ -139,6 +139,7 @@ jobs:
           cp -a /usr/include/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true
           for d in x86_64-linux-gnu i386-linux-gnu; do [ -d /usr/include/$d ] && cp -a /usr/include/$d/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true; done
           printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
+          for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"; done
           rm -f aosp/external/clang/Android.bp
           rm -f aosp/external/llvm/Android.bp
 
