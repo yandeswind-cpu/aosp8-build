@@ -135,9 +135,16 @@ jobs:
           printf '#!/bin/sh\nexec /usr/bin/ld -no-pie "$@"\n' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld
           chmod +x prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/bin/x86_64-linux-ld
           rm -rf prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot
-          # No sysroot; use system headers/libs directly
-          sudo sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' /usr/include/malloc.h 2>/dev/null || true
-          if [ ! -f /usr/include/xlocale.h ]; then sudo sh -c "printf '%s\\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > /usr/include/xlocale.h"; fi
+          # Create sysroot with headers and libs
+          rm -rf prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include
+          mkdir -p prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib
+          cp -a /usr/include/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true
+          cp -a /usr/lib/x86_64-linux-gnu/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true
+          cp -a /usr/lib/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/lib/ 2>/dev/null || true
+          for d in x86_64-linux-gnu i386-linux-gnu; do [ -d /usr/include/$d ] && cp -a /usr/include/$d/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true; done
+          printf '%s\n' '#ifndef _XLOCALE_H' '#define _XLOCALE_H' '#define _GNU_SOURCE' '#include <locale.h>' '#endif' > prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/xlocale.h
+          for f in prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/malloc.h; do [ -f "$f" ] && sed -i 's/# define __MALLOC_DEPRECATED.*/# define __MALLOC_DEPRECATED/' "$f"; done
           for d in x86_64-linux-gnu i386-linux-gnu; do [ -d /usr/include/$d ] && cp -a /usr/include/$d/. prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.15-4.8/sysroot/usr/include/ 2>/dev/null || true; done
           # Provide crtendS.o for host libc++ link
           CRTEND=$(find /usr/lib/gcc -name 'crtend.o' 2>/dev/null | head -1)
