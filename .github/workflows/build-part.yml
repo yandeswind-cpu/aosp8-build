@@ -36,7 +36,7 @@ jobs:
       - name: Install build deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends git python3 make gcc g++ libc6-dev libncurses6 libncurses-dev bison flex llvm gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          sudo apt-get install -y -qq --no-install-recommends git python3 make gcc g++ libc6-dev libncurses6 libncurses-dev bison flex llvm gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf binutils-arm-linux-gnueabihf
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libncurses.so.5 2>/dev/null || true
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 2>/dev/null || true
 
@@ -106,6 +106,23 @@ jobs:
           done
           printf '#!/bin/sh\nexec /usr/bin/aarch64-linux-gnu-ld "$@"\n' > prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-ld
           chmod +x prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-ld
+          # 32-bit arm wrappers
+          mkdir -p prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin
+          for t in ar as nm objcopy objdump ranlib strip; do
+            if [ -x /usr/bin/arm-linux-gnueabihf-$t ]; then
+              ln -sf /usr/bin/arm-linux-gnueabihf-$t prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-$t
+            else
+              ln -sf /usr/bin/$t prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-$t
+            fi
+          done
+          for t in gcc g++; do
+            if [ -x /usr/bin/arm-linux-gnueabihf-gcc ]; then
+              ln -sf /usr/bin/arm-linux-gnueabihf-gcc prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-gcc
+              ln -sf /usr/bin/arm-linux-gnueabihf-g++ prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-g++
+            fi
+          done
+          printf '#!/bin/sh\nexec /usr/bin/arm-linux-gnueabihf-ld "$@"\n' > prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld
+          chmod +x prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld
           # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
           if [ -d bionic/libc/include ]; then
