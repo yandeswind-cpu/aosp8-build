@@ -406,6 +406,13 @@ jobs:
           clone external/squashfs-tools external/squashfs-tools android-8.1.0_r1
           clone external/zlib external/zlib android-8.1.0_r1
           clone external/selinux external/selinux android-8.1.0_r1
+          python3 - <<'PY2'
+          p='external/selinux/libselinux/src/procattr.c'
+          s=open(p).read()
+          s=s.replace('static pid_t gettid(void)','static pid_t selinux_gettid(void)')
+          s=s.replace('\ttid = gettid();','\ttid = selinux_gettid();')
+          open(p,'w').write(s)
+          PY2
           clone external/lzma external/lzma android-8.1.0_r1
           clone external/libcap external/libcap android-8.1.0_r1
           clone external/libnl external/libnl android-8.1.0_r1
