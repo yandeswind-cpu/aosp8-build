@@ -260,6 +260,16 @@ jobs:
           path: ${{ steps.build.outputs.logpath }}
           if-no-files-found: ignore
 
+      - name: Upload built bionic libs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bionic-libs-arm-${{ github.event.inputs.part }}
+          path: |
+            out/soong/.intermediates/bionic/**/*.so
+            out/soong/.intermediates/bionic/**/*.a
+          if-no-files-found: ignore
+
       - name: Summary
         if: always()
         env:
