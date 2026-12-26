@@ -100,11 +100,11 @@ jobs:
           done
           for t in gcc g++; do
             if [ -x /usr/bin/aarch64-linux-gnu-gcc ]; then
-              ln -sf /usr/bin/aarch64-linux-gnu-gcc prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc
-              ln -sf /usr/bin/aarch64-linux-gnu-g++ prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-g++
+              printf '#!/bin/sh\nexec /usr/bin/aarch64-linux-gnu-%s -Wl,-no-pie "$@"\n' "$t" > prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-$t
+              chmod +x prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-$t
             fi
           done
-          printf '#!/bin/sh\nexec /usr/bin/aarch64-linux-gnu-ld "$@"\n' > prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-ld
+          printf '#!/bin/sh\nexec /usr/bin/aarch64-linux-gnu-ld -no-pie "$@"\n' > prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-ld
           chmod +x prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-ld
           # 32-bit arm wrappers
           mkdir -p prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin
@@ -117,11 +117,11 @@ jobs:
           done
           for t in gcc g++; do
             if [ -x /usr/bin/arm-linux-gnueabihf-gcc ]; then
-              ln -sf /usr/bin/arm-linux-gnueabihf-gcc prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-gcc
-              ln -sf /usr/bin/arm-linux-gnueabihf-g++ prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-g++
+              printf '#!/bin/sh\nexec /usr/bin/arm-linux-gnueabihf-%s -Wl,-no-pie "$@"\n' "$t" > prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-$t
+              chmod +x prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-$t
             fi
           done
-          printf '#!/bin/sh\nexec /usr/bin/arm-linux-gnueabihf-ld "$@"\n' > prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld
+          printf '#!/bin/sh\nexec /usr/bin/arm-linux-gnueabihf-ld -no-pie "$@"\n' > prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld
           chmod +x prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld
           # NDK headers referenced by frameworks/native/vulkan and bionic host tests; provide them.
           mkdir -p prebuilts/ndk/current/sources/cxx-stl/system/include
