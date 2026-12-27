@@ -411,13 +411,12 @@ jobs:
           # glibc 2.35 declares gettid(); avoid conflict in host libselinux build.
           python3 - <<'PY'
           p='external/selinux/libselinux/src/procattr.c'
-          lines=open(p).readlines()
-          out=[]
-          for line in lines:
-              if '__NR_' not in line:
-                  line=line.replace('gettid','selinux_gettid')
-              out.append(line)
-          open(p,'w').writelines(out)
+          s=open(p).read()
+          old="#ifndef __BIONIC__\n/* Bionic declares this in unistd.h and has a definition for it */\nstatic pid_t gettid(void)\n{\n\treturn syscall(__NR_gettid);\n}\n#endif"
+          new="static pid_t selinux_gettid(void)\n{\n\treturn syscall(__NR_gettid);\n}"
+          s=s.replace(old,new,1)
+          s=s.replace('tid = gettid();','tid = selinux_gettid();')
+          open(p,'w').write(s)
           PY
           clone external/lzma external/lzma android-8.1.0_r1
           clone external/libcap external/libcap android-8.1.0_r1
