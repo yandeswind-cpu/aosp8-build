@@ -163,7 +163,6 @@ jobs:
           open(p,'w').write(s)
           PY
           # Restore property_init and create /dev/ashmem before it (qemu virt has ashmem misc device).
-          python3 ../scripts/patch_property_restore.py
           python3 ../scripts/patch_init_ashmem.py
           clone system/vold system/vold android-8.1.0_r1
           # healthd: minui no longer bundles libs; link them and unwind explicitly.
