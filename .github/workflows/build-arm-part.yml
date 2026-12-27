@@ -351,6 +351,7 @@ jobs:
           clone frameworks/opt/net/voip frameworks/opt/net/voip android-8.1.0_r1
           clone frameworks/data-binding frameworks/data-binding android-8.1.0_r1
           clone external/nist-sip external/nist-sip android-8.1.0_r1
+          clone external/tagsoup external/tagsoup android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           find frameworks/native -name Android.bp -exec sed -i 's/^cc_test {$/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
           clone libcore libcore android-8.1.0_r1
@@ -741,7 +742,7 @@ jobs:
           elif [ "$PART" = "dalvik" ]; then
             TARGETS="frameworks/base dalvik"
           elif [ "$PART" = "libcore" ]; then
-            TARGETS="dalvik/dx libcore"
+            TARGETS="frameworks/base dalvik/dx libcore"
           else
             TARGETS="$PART"
           fi
