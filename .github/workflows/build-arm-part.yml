@@ -777,8 +777,17 @@ jobs:
               cp -f "$HOSTOUT/bin/fastboot" /tmp/publish/fastboot
             fi
           else
-            if [ -d "$OUT/system" ]; then
-              tar -C "$OUT" -czf "/tmp/publish/aosp8-part-${SLUG}.tar.gz" system
+            TARLIST=""
+            [ -d "$OUT/system" ] && TARLIST="$TARLIST system"
+            [ -d "$OUT/root" ] && TARLIST="$TARLIST root"
+            [ -d "$OUT/vendor" ] && TARLIST="$TARLIST vendor"
+            if [ -n "$TARLIST" ]; then
+              tar -C "$OUT" -czf "/tmp/publish/aosp8-part-${SLUG}.tar.gz" $TARLIST
+            fi
+            if [ -d "$OUT/root" ]; then
+              find "$OUT/root" -maxdepth 1 -type f -printf '%f\n' | while read -r f; do
+                cp -f "$OUT/root/$f" "/tmp/publish/$f"
+              done
             fi
             # Individual installed files from system/lib64 and system/bin (regular files only).
             for d in system/lib64 system/bin; do
