@@ -131,6 +131,26 @@ jobs:
           # Skip bionic/libc unit tests: they link against the full tree and are not needed.
           sed -i '/name: "malloc_debug_unit_tests",/a\    enabled: false,' bionic/libc/malloc_debug/Android.bp
           clone system/core system/core android-8.1.0_r1
+          # init: fall back to default fstab (ramdisk) when device tree has none (qemu virt).
+          python3 - <<'PY'
+          p='system/core/init/init_first_stage.cpp'
+          s=open(p).read()
+          old='''    if (!device_tree_fstab_) {
+        LOG(ERROR) << "Failed to read fstab from device tree";
+        return;
+    }'''
+          new='''    if (!device_tree_fstab_) {
+        LOG(WARNING) << "Failed to read fstab from device tree; falling back to default fstab";
+        device_tree_fstab_.reset(fs_mgr_read_fstab_default());
+    }
+    if (!device_tree_fstab_) {
+        LOG(ERROR) << "Failed to read fstab from device tree";
+        return;
+    }'''
+          assert old in s, 'pattern not found'
+          s=s.replace(old,new,1)
+          open(p,'w').write(s)
+          PY
           clone system/vold system/vold android-8.1.0_r1
           # healthd: minui no longer bundles libs; link them and unwind explicitly.
           python3 - <<'PY2'
