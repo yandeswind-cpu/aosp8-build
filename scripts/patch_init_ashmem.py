@@ -1,7 +1,6 @@
 p='system/core/init/init.cpp'
 s=open(p).read()
-old='    property_init();\n'
-new='''    // Log /proc/misc and create /dev/ashmem if present (needed by property area).
+old='''    // Log /proc/misc and create /dev/ashmem if present (needed by property area).
     {
         FILE* f = fopen("/proc/misc", "r");
         if (f) {
@@ -22,7 +21,31 @@ new='''    // Log /proc/misc and create /dev/ashmem if present (needed by proper
     }
     property_init();
 '''
-assert old in s, 'property_init call not found'
+new='''    // Log /proc/misc and create /dev/ashmem if present (needed by property area).
+    {
+        FILE* f = fopen("/proc/misc", "r");
+        if (f) {
+            int minor;
+            char name[64];
+            while (fscanf(f, "%d %63s", &minor, name) == 2) {
+                if (!strcmp(name, "ashmem")) {
+                    mknod("/dev/ashmem", S_IFCHR | 0666, makedev(10, minor));
+                    chmod("/dev/ashmem", 0666);
+                    LOG(INFO) << "created /dev/ashmem minor " << minor;
+                }
+            }
+            fclose(f);
+        }
+    }
+    // Test opening /dev/ashmem.
+    {
+        int fd = open("/dev/ashmem", O_RDWR);
+        LOG(INFO) << "open /dev/ashmem: fd=" << fd << " errno=" << errno;
+        if (fd >= 0) close(fd);
+    }
+    property_init();
+'''
+assert old in s, 'old block not found'
 s=s.replace(old,new,1)
 open(p,'w').write(s)
 print('done')
