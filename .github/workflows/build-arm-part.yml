@@ -361,6 +361,12 @@ jobs:
           find frameworks/native -name Android.bp -exec sed -i 's/^cc_test {$/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
           rm -rf frameworks/native/services/vr frameworks/native/libs/vr frameworks/native/cmds/atrace frameworks/native/services/audiomanager frameworks/native/services/schedulerservice frameworks/native/services/displayservice
           rm -rf frameworks/native/services/sensorservice/hidl
+          python3 - <<'PY'
+          p='frameworks/native/services/sensorservice/Android.bp'
+          s=open(p).read()
+          s=s.replace('subdirs = [\n    "hidl"\n]\n','')
+          open(p,'w').write(s)
+          PY
           rm -rf external/googletest
           clone system/media system/media android-8.1.0_r1
           clone frameworks/av frameworks/av android-8.1.0_r1
