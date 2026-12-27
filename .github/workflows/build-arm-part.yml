@@ -348,7 +348,14 @@ jobs:
           PY2
           clone frameworks/base frameworks/base android-8.1.0_r1
           if echo "$PART" | grep -Eq '^(art|dalvik|frameworks/base|libcore)$'; then
-            rm -f frameworks/base/media/jni/Android.bp frameworks/base/core/jni/Android.bp
+            python3 - <<'PY2'
+import re
+p='frameworks/base/Android.bp'
+s=open(p).read()
+s=s.replace('    "core/jni",\n','')
+s=s.replace('    "media/*",\n','')
+open(p,'w').write(s)
+PY2
             rm -rf hardware/libhardware/modules/radio hardware/interfaces
             rm -rf external/googletest
           fi
