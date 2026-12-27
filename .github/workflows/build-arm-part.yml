@@ -157,8 +157,8 @@ jobs:
           s=open(p).read()
           import re
           s=re.sub(r"static bool selinux_load_policy\(\) \{\n.*?\n\}", "static bool selinux_load_policy() {\n    (void)selinux_is_split_policy_device; (void)selinux_load_split_policy; (void)selinux_load_monolithic_policy;\n    return true;  // skip SELinux policy loading\n}", s, count=1, flags=re.S)
-          s=s.replace("        if (kernel_enforcing != is_enforcing) {", "        if (false && kernel_enforcing != is_enforcing) {", 1)
-          s=s.replace("        if (!WriteFile(\"/sys/fs/selinux/checkreqprot\", \"0\", &err)) {", "        if (false && !WriteFile(\"/sys/fs/selinux/checkreqprot\", \"0\", &err)) {", 1)
+          # No-op selinux_initialize to avoid setenforce/checkreqprot failures.
+          s=re.sub(r"static void selinux_initialize\(bool in_kernel_domain\) \{\n.*?\n\}\n", "static void selinux_initialize(bool in_kernel_domain) {\n    (void)in_kernel_domain;\n}\n", s, count=1, flags=re.S)
           open(p,'w').write(s)
           PY
           clone system/vold system/vold android-8.1.0_r1
