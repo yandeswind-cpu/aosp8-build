@@ -406,13 +406,6 @@ jobs:
           clone external/squashfs-tools external/squashfs-tools android-8.1.0_r1
           clone external/zlib external/zlib android-8.1.0_r1
           clone external/selinux external/selinux android-8.1.0_r1
-          python3 - <<'PY2'
-          p='external/selinux/libselinux/src/procattr.c'
-          s=open(p).read()
-          s=s.replace('static pid_t gettid(void)','static pid_t selinux_gettid(void)')
-          s=s.replace('\ttid = gettid();','\ttid = selinux_gettid();')
-          open(p,'w').write(s)
-          PY2
           clone external/lzma external/lzma android-8.1.0_r1
           clone external/libcap external/libcap android-8.1.0_r1
           clone external/libnl external/libnl android-8.1.0_r1
@@ -550,7 +543,7 @@ jobs:
           s=s.replace('LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated $(minijailCommonLibraries)', 'LOCAL_WHOLE_STATIC_LIBRARIES := libminijail_generated\nLOCAL_STATIC_LIBRARIES := $(minijailCommonLibraries)')
           open(p,'w').write(s)
           PY2
-          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/googletest/Android.mk\ninclude system/security/keystore/Android.mk\ninclude bootable/recovery/minui/Android.mk\n' >> system/core/Android.mk
+          printf 'include external/mdnsresponder/Android.mk\ninclude external/minijail/Android.mk\ninclude external/googletest/Android.mk\ninclude system/security/keystore/Android.mk\ninclude bootable/recovery/minui/Android.mk\ninclude external/libdrm/Android.mk\n' >> system/core/Android.mk
           # ARM cross-toolchain wrappers expected by AOSP build system
           mkdir -p prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin
           for t in ar as nm objcopy objdump ranlib strip; do
