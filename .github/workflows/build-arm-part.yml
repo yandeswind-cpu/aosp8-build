@@ -527,6 +527,7 @@ jobs:
           clone libnativehelper libnativehelper android-8.1.0_r1
           clone hardware/interfaces hardware/interfaces android-8.1.0_r1
           clone system/libvintf system/libvintf android-8.1.0_r1
+          clone external/tinyxml2 external/tinyxml2 android-8.1.0_r1
           clone system/libfmq system/libfmq android-8.1.0_r1
           clone external/libpng external/libpng android-8.1.0_r1
           clone external/google-benchmark external/google-benchmark android-8.1.0_r1
