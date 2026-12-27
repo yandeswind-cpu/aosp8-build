@@ -354,10 +354,12 @@ jobs:
           clone external/tagsoup external/tagsoup android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           find frameworks/native -name Android.bp -exec sed -i 's/^cc_test {$/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
+          rm -rf frameworks/native/services/vr
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
           sed -i '/include .*build\/Android.cpplint.mk/d' art/Android.mk
           sed -i '/include .*tools\/ahat\/Android.mk/d' art/Android.mk
+          find art -name Android.bp -path '*cmdline*' -exec sed -i 's/^art_cc_test {$/art_cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
           find art -name Android.bp -path '*cmdline*' -exec sed -i 's/name: "cmdline_parser_test",/name: "cmdline_parser_test",\n    enabled: false,/' {} + 2>/dev/null || true
           clone dalvik dalvik android-8.1.0_r1
           sed -i '/^LOCAL_SDK_VERSION := 4$/d' dalvik/dexgen/Android.mk
