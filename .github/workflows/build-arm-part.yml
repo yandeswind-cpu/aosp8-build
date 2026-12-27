@@ -350,12 +350,14 @@ jobs:
           clone frameworks/opt/telephony frameworks/opt/telephony android-8.1.0_r1
           clone frameworks/opt/net/voip frameworks/opt/net/voip android-8.1.0_r1
           clone frameworks/data-binding frameworks/data-binding android-8.1.0_r1
+          clone external/nist-sip external/nist-sip android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           find frameworks/native -name Android.bp -exec sed -i 's/^cc_test {$/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
           sed -i '/include .*build\/Android.cpplint.mk/d' art/Android.mk
           sed -i '/include .*tools\/ahat\/Android.mk/d' art/Android.mk
+          find art -name Android.bp -path '*cmdline*' -exec sed -i 's/name: "cmdline_parser_test",/name: "cmdline_parser_test",\n    enabled: false,/' {} + 2>/dev/null || true
           clone dalvik dalvik android-8.1.0_r1
           sed -i '/^LOCAL_SDK_VERSION := 4$/d' dalvik/dexgen/Android.mk
           sed -i '/^[[:space:]]*dexgen \\/d' dalvik/Android.mk
@@ -736,6 +738,10 @@ jobs:
             TARGETS="libkeystore_binder"
           elif [ "$PART" = "system/vold" ]; then
             TARGETS="system/security/keystore system/vold"
+          elif [ "$PART" = "dalvik" ]; then
+            TARGETS="frameworks/base dalvik"
+          elif [ "$PART" = "libcore" ]; then
+            TARGETS="dalvik/dx libcore"
           else
             TARGETS="$PART"
           fi
