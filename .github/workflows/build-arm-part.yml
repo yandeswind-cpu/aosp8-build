@@ -348,6 +348,7 @@ jobs:
           PY2
           clone frameworks/base frameworks/base android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
+          find frameworks/native -type d -name tests -prune -exec rm -rf {} + 2>/dev/null || true
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
           clone dalvik dalvik android-8.1.0_r1
@@ -358,7 +359,6 @@ jobs:
           clone external/libcxx external/libcxx android-8.1.0_r1
           clone frameworks/support frameworks/support android-8.1.0_r1
           clone external/icu external/icu android-8.1.0_r1
-          clone device/generic/goldfish device/generic/goldfish android-8.1.0_r1
           # libc++ host: use system sysroot and libs (fix old toolchain mismatch).
           python3 - <<'PY2'
           p='external/libcxx/Android.bp'
