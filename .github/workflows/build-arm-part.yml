@@ -162,16 +162,9 @@ jobs:
           s=re.sub(r'if \(!WriteFile\("/sys/fs/selinux/checkreqprot", "0", &err\)\) \{', 'if (false && !WriteFile("/sys/fs/selinux/checkreqprot", "0", &err)) {', s, count=1)
           open(p,'w').write(s)
           PY
-          # property_service: skip property area init (ashmem unavailable in qemu virt).
-          python3 - <<'PY'
-          p='system/core/init/property_service.cpp'
-          s=open(p).read()
-          old="void property_init() {\n    if (__system_property_area_init()) {\n        LOG(ERROR) << \"Failed to initialize property area\";\n        exit(1);\n    }\n}"
-          new="void property_init() {\n    // Skip property area init (ashmem unavailable in qemu virt).\n}"
-          assert old in s, 'prop pattern not found'
-          s=s.replace(old,new,1)
-          open(p,'w').write(s)
-          PY
+          # Restore property_init and create /dev/ashmem before it (qemu virt has ashmem misc device).
+          python3 scripts/patch_property_restore.py
+          python3 scripts/patch_init_ashmem.py
           clone system/vold system/vold android-8.1.0_r1
           # healthd: minui no longer bundles libs; link them and unwind explicitly.
           python3 - <<'PY2'
