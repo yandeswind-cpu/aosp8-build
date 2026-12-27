@@ -359,9 +359,10 @@ jobs:
           clone external/tagsoup external/tagsoup android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           find frameworks/native -name Android.bp -exec sed -i 's/^cc_test {$/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
-          rm -rf frameworks/native/services/vr frameworks/native/libs/vr frameworks/native/cmds/atrace frameworks/native/services/audiomanager
+          rm -rf frameworks/native/services/vr frameworks/native/libs/vr frameworks/native/cmds/atrace frameworks/native/services/audiomanager frameworks/native/services/schedulerservice frameworks/native/services/displayservice
           rm -rf external/googletest
-          rm -rf frameworks/native/services/displayservice
+          clone system/media system/media android-8.1.0_r1
+          clone frameworks/av frameworks/av android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
           sed -i '/include .*build\/Android.cpplint.mk/d' art/Android.mk
