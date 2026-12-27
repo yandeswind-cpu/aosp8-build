@@ -1,7 +1,12 @@
 p='system/core/init/init.cpp'
 s=open(p).read()
 old='    property_init();\n'
-new='''    // Create /dev/ashmem if present (needed by property area) and test open.
+new='''    // Make SELinux property contexts available where bionic expects them.
+    mkdir("/system/etc/selinux", 0755);
+    symlink("/etc/selinux/plat_property_contexts", "/system/etc/selinux/plat_property_contexts");
+    symlink("/etc/selinux/nonplat_property_contexts", "/system/etc/selinux/nonplat_property_contexts");
+
+    // Create /dev/ashmem if present (needed by property area) and test open.
     {
         FILE* f = fopen("/proc/misc", "r");
         if (f) {
