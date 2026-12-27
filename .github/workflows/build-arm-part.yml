@@ -347,12 +347,15 @@ jobs:
           open(p,'w').write(s)
           PY2
           clone frameworks/base frameworks/base android-8.1.0_r1
+          clone frameworks/opt/telephony frameworks/opt/telephony android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           find frameworks/native -name Android.bp -exec sed -i 's/^cc_test {$/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
+          rm -rf art/tools/ahat
           clone dalvik dalvik android-8.1.0_r1
           sed -i '/^LOCAL_SDK_VERSION := 4$/d' dalvik/dexgen/Android.mk
+          rm -rf dalvik/dexgen
           clone external/clang external/clang android-8.1.0_r1
           clone external/llvm external/llvm android-8.1.0_r1
           clone external/jemalloc external/jemalloc android-8.1.0_r1
@@ -736,6 +739,7 @@ jobs:
           export HOST_2ND_ARCH=
           source build/envsetup.sh
           lunch aosp_arm64-eng >/tmp/lunch.log 2>&1
+          export USE_JACK=false
           # Disable secondary (32-bit) arch build: halves build time and avoids 32-bit link errors.
           unset TARGET_2ND_ARCH
           export TARGET_2ND_ARCH=
