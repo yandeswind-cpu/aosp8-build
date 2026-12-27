@@ -149,11 +149,16 @@ jobs:
           new3="    if (!uevent.device_name.empty() && required_devices_partition_names_.count(uevent.device_name)) {\n        auto iter = required_devices_partition_names_.find(uevent.device_name);\n        if (iter != required_devices_partition_names_.end()) {\n            LOG(VERBOSE) << __PRETTY_FUNCTION__ << \": found device: \" << *iter;\n            required_devices_partition_names_.erase(iter);\n            device_handler_.HandleDeviceEvent(uevent);\n            if (required_devices_partition_names_.empty()) {\n                return ListenerAction::kStop;\n            } else {\n                return ListenerAction::kContinue;\n            }\n        }\n    }\n    if (!uevent.partition_name.empty()) {\n        // Matches partition name to create device nodes."
           assert old3 in s, 'pattern3 not found'
           s=s.replace(old3,new3,1)
-          # Skip SELinux policy loading (no /sepolicy in ramdisk; selinux=0).
-          old4="    return selinux_is_split_policy_device() ? selinux_load_split_policy()\n                                            : selinux_load_monolithic_policy();"
-          new4="    return true;  // skip SELinux policy loading"
-          assert old4 in s, 'pattern4 not found'
-          s=s.replace(old4,new4,1)
+          open(p,'w').write(s)
+          PY
+          # init: skip SELinux policy loading (no /sepolicy in ramdisk; selinux=0).
+          python3 - <<'PY'
+          p='system/core/init/init.cpp'
+          s=open(p).read()
+          old="    return selinux_is_split_policy_device() ? selinux_load_split_policy()\n                                            : selinux_load_monolithic_policy();"
+          new="    return true;  // skip SELinux policy loading"
+          assert old in s, 'pattern not found'
+          s=s.replace(old,new,1)
           open(p,'w').write(s)
           PY
           clone system/vold system/vold android-8.1.0_r1
