@@ -150,8 +150,8 @@ jobs:
           assert old3 in s, 'pattern3 not found'
           s=s.replace(old3,new3,1)
           # Skip SELinux policy loading (no /sepolicy in ramdisk; selinux=0).
-          old4="static bool selinux_load_policy() {\n    return selinux_is_split_policy_device() ? selinux_load_split_policy()\n                                            : selinux_load_monolithic_policy();\n}"
-          new4="static bool selinux_load_policy() {\n    return true;\n}"
+          old4="    return selinux_is_split_policy_device() ? selinux_load_split_policy()\n                                            : selinux_load_monolithic_policy();"
+          new4="    return true;  // skip SELinux policy loading"
           assert old4 in s, 'pattern4 not found'
           s=s.replace(old4,new4,1)
           open(p,'w').write(s)
