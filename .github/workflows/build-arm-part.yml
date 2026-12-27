@@ -406,6 +406,17 @@ jobs:
           clone external/squashfs-tools external/squashfs-tools android-8.1.0_r1
           clone external/zlib external/zlib android-8.1.0_r1
           clone external/selinux external/selinux android-8.1.0_r1
+          # glibc 2.35 declares gettid(); avoid conflict in host libselinux build.
+          python3 - <<'PY'
+          p='external/selinux/libselinux/src/procattr.c'
+          lines=open(p).readlines()
+          out=[]
+          for line in lines:
+              if '__NR_' not in line:
+                  line=line.replace('gettid','selinux_gettid')
+              out.append(line)
+          open(p,'w').writelines(out)
+          PY
           clone external/lzma external/lzma android-8.1.0_r1
           clone external/libcap external/libcap android-8.1.0_r1
           clone external/libnl external/libnl android-8.1.0_r1
