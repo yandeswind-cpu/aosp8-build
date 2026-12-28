@@ -422,7 +422,54 @@ jobs:
           sed -i 's/"libsfntly",//g; s/"libdng_sdk",//g; s/"libft2",//g; s/"libjpeg",//g; s/"libpiex",//g' external/skia/Android.bp 2>/dev/null || true
           # Drop libyuv deps from frameworks/av colorconversion.
           sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/colorconversion/Android.bp 2>/dev/null || true
+          # Create stub modules for missing dependencies.
+          mkdir -p stubs
+          cat > stubs/Android.bp <<'STUBEOF'
+cc_library_static {
+    name: "libsfntly",
+    srcs: [],
+}
+cc_library_static {
+    name: "libjsoncpp",
+    srcs: [],
+}
+cc_library_static {
+    name: "libdng_sdk",
+    srcs: [],
+}
+cc_library_static {
+    name: "libpiex",
+    srcs: [],
+}
+cc_library_static {
+    name: "libyuv_static",
+    srcs: [],
+}
+cc_library_host_static {
+    name: "libchrome",
+    srcs: [],
+}
+cc_library_static {
+    name: "VtsHalHidlTargetTestBase",
+    srcs: [],
+}
+python_library_host {
+    name: "adb_py",
+    srcs: [],
+}
+STUBEOF
           # Disable skia_dm and skia_nanobench (need many missing deps).
+          python3 - <<'PY2' 2>/dev/null || true
+          import re
+          p='external/skia/Android.bp'
+          try:
+            s2=open(p).read()
+            for mod in ['skia_dm','skia_nanobench']:
+                s2=re.sub(r'(cc_(?:binary|executable)\s*\{\s*\n\s*name:\s*"%s")' % mod, r'\1\n    enabled: false,', s2)
+            open(p,'w').write(s2)
+          except FileNotFoundError:
+            pass
+          PY2
           python3 - <<'PY2' 2>/dev/null || true
           import re
           p='external/skia/Android.bp'
