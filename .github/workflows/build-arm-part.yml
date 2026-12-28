@@ -393,7 +393,7 @@ jobs:
           clone external/tagsoup external/tagsoup android-8.1.0_r1
           clone frameworks/native frameworks/native android-8.1.0_r1
           find frameworks/native -name Android.bp -exec sed -i 's/^cc_test {$/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
-          rm -rf frameworks/native/services/vr frameworks/native/libs/vr frameworks/native/cmds/atrace frameworks/native/services/audiomanager frameworks/native/services/schedulerservice frameworks/native/services/displayservice
+          rm -rf frameworks/native/services/vr frameworks/native/libs/vr frameworks/native/cmds/atrace frameworks/native/services/schedulerservice frameworks/native/services/displayservice
           rm -rf frameworks/native/services/sensorservice/hidl
           python3 - <<'PY'
           p='frameworks/native/services/sensorservice/Android.bp'
@@ -404,6 +404,13 @@ jobs:
           rm -rf external/googletest
           clone system/media system/media android-8.1.0_r1
           clone frameworks/av frameworks/av android-8.1.0_r1
+          clone external/expat external/expat android-8.1.0_r1
+          clone external/tremolo external/tremolo android-8.1.0_r1
+          # Disable VTS test modules that depend on missing test base.
+          find hardware -name Android.bp -path '*vts*' -exec sed -i 's/cc_test {/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
+          clone frameworks/rs frameworks/rs android-8.1.0_r1
+          # Disable libavb_host_unittest (depends on libchrome, not needed).
+          sed -i 's/cc_test {/cc_test {\n    enabled: false,/' external/avb/Android.bp 2>/dev/null || true
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
           # Disable the asm-support genrule (soong can't resolve host tool output on this toolchain).
@@ -416,6 +423,14 @@ jobs:
           PY2
           # Use pre-generated asm_support_gen.h (from AOSP tree).
           cp art/runtime/generated/asm_support_gen.h art/runtime/asm_support_gen.h
+          # art: pull unwind symbols (libgcc.a is empty in our toolchain).
+          python3 - <<'PY2'
+          p = 'art/runtime/Android.bp'
+          s2 = open(p).read()
+          s2 = s2.replace('            static_libs: [\n                // ZipArchive support, the order matters here to get all symbols.\n                "libziparchive",',
+                          '            static_libs: [\n                "libunwind_llvm",\n                // ZipArchive support, the order matters here to get all symbols.\n                "libziparchive",')
+          open(p, 'w').write(s2)
+          PY2
           # Disable libart_fake (fake debug symbols, not needed).
           sed -i '/include .*libart_fake\/Android.mk/d' art/Android.mk
           sed -i '/LOCAL_REQUIRED_MODULES += libart_fake/d' art/Android.mk
