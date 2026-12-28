@@ -407,7 +407,6 @@ jobs:
           clone external/expat external/expat android-8.1.0_r1
           clone external/tremolo external/tremolo android-8.1.0_r1
           clone external/libvpx external/libvpx android-8.1.0_r1
-          clone external/libwebm external/webm
           clone external/flac external/flac android-8.1.0_r1
           clone external/sonivox external/sonivox android-8.1.0_r1
           clone external/tinyalsa external/tinyalsa android-8.1.0_r1
