@@ -424,40 +424,7 @@ jobs:
           sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/colorconversion/Android.bp 2>/dev/null || true
           # Create stub modules for missing dependencies.
           mkdir -p stubs
-          cat > stubs/Android.bp <<'STUBEOF'
-cc_library_static {
-    name: "libsfntly",
-    srcs: [],
-}
-cc_library_static {
-    name: "libjsoncpp",
-    srcs: [],
-}
-cc_library_static {
-    name: "libdng_sdk",
-    srcs: [],
-}
-cc_library_static {
-    name: "libpiex",
-    srcs: [],
-}
-cc_library_static {
-    name: "libyuv_static",
-    srcs: [],
-}
-cc_library_host_static {
-    name: "libchrome",
-    srcs: [],
-}
-cc_library_static {
-    name: "VtsHalHidlTargetTestBase",
-    srcs: [],
-}
-python_library_host {
-    name: "adb_py",
-    srcs: [],
-}
-STUBEOF
+          python3 -c "open('stubs/Android.bp','w').write('cc_library_static {\n    name: \"libsfntly\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"libjsoncpp\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"libdng_sdk\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"libpiex\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"libyuv_static\",\n    srcs: [],\n}\ncc_library_host_static {\n    name: \"libchrome\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"VtsHalHidlTargetTestBase\",\n    srcs: [],\n}\n')" 2>/dev/null || true
           # Disable skia_dm and skia_nanobench (need many missing deps).
           python3 - <<'PY2' 2>/dev/null || true
           import re
