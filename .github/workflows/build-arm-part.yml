@@ -433,9 +433,7 @@ jobs:
           PY2
           sed -i '/include .*build\/Android.cpplint.mk/d' art/Android.mk
           sed -i '/include .*tools\/ahat\/Android.mk/d' art/Android.mk
-          find art -name Android.bp -path '*cmdline*' -exec sed -i 's/^art_cc_test {$/art_cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
           sed -i '/Android.common_test.mk/d;/Android.gtest.mk/d;/Android.run-test.mk/d' art/Android.mk
-          find art -name Android.bp -path '*cmdline*' -exec sed -i 's/name: "cmdline_parser_test",/name: "cmdline_parser_test",\n    enabled: false,/' {} + 2>/dev/null || true
           clone dalvik dalvik android-8.1.0_r1
           sed -i '/^LOCAL_SDK_VERSION := 4$/d' dalvik/dexgen/Android.mk
           sed -i '/^[[:space:]]*dexgen \\/d' dalvik/Android.mk
