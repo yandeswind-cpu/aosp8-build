@@ -413,8 +413,9 @@ jobs:
                   if f.endswith('.bp') or f.endswith('.mk'):
                       p2 = os.path.join(root, f)
                       s2 = open(p2).read()
-                      s2 = s2.replace('cc_test {', 'cc_test {\n    enabled: false,')
+                      # art_cc_test first (contains cc_test as substring)
                       s2 = s2.replace('art_cc_test {', 'art_cc_test {\n    enabled: false,')
+                      s2 = re.sub(r'(?<!art_)cc_test \{', 'cc_test {\n    enabled: false,', s2)
                       open(p2, 'w').write(s2)
           PY2
           sed -i '\|#include .*build/Android.cpplint.mk|d' art/Android.mk
