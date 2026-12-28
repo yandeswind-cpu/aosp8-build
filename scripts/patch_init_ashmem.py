@@ -1,15 +1,11 @@
 p='system/core/init/init.cpp'
 s=open(p).read()
 old='    property_init();\n'
-new='''    // Make SELinux property contexts available where bionic expects them.
-    mkdir("/system/etc/selinux", 0755);
-    unlink("/system/etc/selinux/plat_property_contexts");
-    unlink("/system/etc/selinux/nonplat_property_contexts");
-    int r1 = symlink("/etc/selinux/plat_property_contexts", "/system/etc/selinux/plat_property_contexts");
-    symlink("/etc/selinux/nonplat_property_contexts", "/system/etc/selinux/nonplat_property_contexts");
-    LOG(INFO) << "symlink plat: " << r1 << " errno=" << errno;
-    LOG(INFO) << "access plat: " << access("/system/etc/selinux/plat_property_contexts", R_OK);
-    LOG(INFO) << "access /etc plat: " << access("/etc/selinux/plat_property_contexts", R_OK);
+new='''    // Debug: check paths.
+    LOG(INFO) << "access /system: " << access("/system", F_OK) << " errno=" << errno;
+    LOG(INFO) << "access /system/etc: " << access("/system/etc", F_OK) << " errno=" << errno;
+    LOG(INFO) << "access /system/etc/selinux: " << access("/system/etc/selinux", F_OK) << " errno=" << errno;
+    LOG(INFO) << "access plat_property_contexts: " << access("/system/etc/selinux/plat_property_contexts", F_OK) << " errno=" << errno;
 
     // Create /dev/ashmem if present (needed by property area).
     {
