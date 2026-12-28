@@ -6,7 +6,18 @@ new='''    // Debug: check paths.
     LOG(INFO) << "access /system/etc: " << access("/system/etc", F_OK) << " errno=" << errno;
     LOG(INFO) << "access /system/etc/selinux: " << access("/system/etc/selinux", F_OK) << " errno=" << errno;
     LOG(INFO) << "access plat_property_contexts: " << access("/system/etc/selinux/plat_property_contexts", F_OK) << " errno=" << errno;
-    system("ls -la /system/etc/selinux/ 2>&1");
+    {
+        DIR* d = opendir("/system/etc/selinux");
+        if (d) {
+            struct dirent* e;
+            while ((e = readdir(d)) != nullptr) {
+                LOG(INFO) << "selinux dir entry: " << e->d_name;
+            }
+            closedir(d);
+        } else {
+            LOG(ERROR) << "opendir failed errno=" << errno;
+        }
+    }
 
     // Create /dev/ashmem if present (needed by property area).
     {
