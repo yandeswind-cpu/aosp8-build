@@ -405,7 +405,7 @@ jobs:
           clone frameworks/av frameworks/av android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
-          sed -i 's/#include .*build\/Android.cpplint.mk/d' art/Android.mk
+          sed -i '\|#include .*build/Android.cpplint.mk|d' art/Android.mk
           # Disable cpp-define-generator host tool (soong can't resolve output on this toolchain).
           python3 - <<'PY2'
           import os, glob
