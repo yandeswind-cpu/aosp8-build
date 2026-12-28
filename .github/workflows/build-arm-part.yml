@@ -194,6 +194,7 @@ jobs:
           PY2
           sed -i 's/#include <sys\/types.h>/#include <sys\/types.h>\n#include <sys\/sysmacros.h>/' system/core/adb/client/usb_linux.cpp
           clone system/tools/aidl system/tools/aidl android-8.1.0_r1
+          clone tools/apksig tools/apksig android-8.1.0_r1
           # Make aidl grammar compatible with bison 3.5: %pure-parser is unused with glr.cc skeleton;
           # use %glr-parser instead, which implies a pure GLR parser (bison 3.5 accepts).
           sed -i 's/^%pure-parser$/%glr-parser/' system/tools/aidl/aidl_language_y.yy
