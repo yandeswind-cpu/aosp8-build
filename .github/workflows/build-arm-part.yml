@@ -416,7 +416,7 @@ jobs:
           rm -rf frameworks/av/media/ndk frameworks/av/drm/mediadrm/plugins/clearkey frameworks/av/media/libstagefright/codecs/on2
           # Drop more frameworks/av deps that need unavailable repos.
           sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/Android.bp
-          sed -i 's/"libchrome",//g' external/avb/Android.bp
+          sed -i 's/"libchrome",//g' external/avb/Android.bp 2>/dev/null || true
           # Disable skia nanobench (needs many missing deps).
           python3 - <<'PY2'
           import re
