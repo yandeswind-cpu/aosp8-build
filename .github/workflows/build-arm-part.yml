@@ -162,6 +162,25 @@ jobs:
           s=re.sub(r'if \(!WriteFile\("/sys/fs/selinux/checkreqprot", "0", &err\)\) \{', 'if (false && !WriteFile("/sys/fs/selinux/checkreqprot", "0", &err)) {', s, count=1)
           open(p,'w').write(s)
           PY
+          # init: skip re-exec to preserve mount namespace (first stage mounts persist).
+          python3 - <<'PY'
+          p='system/core/init/init.cpp'
+          lines=open(p).read().splitlines(keepends=True)
+          start=None
+          for i,line in enumerate(lines):
+              if 'char* path = argv[0];' in line:
+                  start=i; break
+          assert start is not None, 'start not found'
+          end=None
+          for i in range(start,len(lines)):
+              if 'security_failure();' in lines[i] and i>start:
+                  end=i; break
+          assert end is not None, 'end not found'
+          new_code=['        // Skip re-exec: fall through to second stage in same process\n','        // so first-stage mounts remain visible (mount namespace preserved).\n','        LOG(INFO) << \"Skipping re-exec, continuing to second stage in same process\";\n']
+          lines[start:end+1]=new_code
+          open(p,'w').write(''.join(lines))
+          PY
+
           # Restore property_init and create /dev/ashmem before it (qemu virt has ashmem misc device).
           python3 ../scripts/patch_init_ashmem.py
           clone system/vold system/vold android-8.1.0_r1
