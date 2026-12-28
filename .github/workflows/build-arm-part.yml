@@ -411,6 +411,24 @@ jobs:
           clone external/sonivox external/sonivox android-8.1.0_r1
           clone external/tinyalsa external/tinyalsa android-8.1.0_r1
           clone external/skia external/skia android-8.1.0_r1
+          # Clone skia's missing dependencies.
+          clone external/libwebp external/libwebp android-8.1.0_r1 2>/dev/null || clone external/libwebp external/libwebp
+          clone external/freetype external/freetype android-8.1.0_r1 2>/dev/null || true
+          clone external/libjpeg-turbo external/libjpeg-turbo android-8.1.0_r1 2>/dev/null || true
+          clone external/libyuv external/libyuv android-8.1.0_r1 2>/dev/null || true
+          clone external/piex external/piex android-8.1.0_r1 2>/dev/null || true
+          # Disable skia_dm and skia_nanobench (need many missing deps).
+          python3 - <<'PY2' 2>/dev/null || true
+          import re
+          p='external/skia/Android.bp'
+          try:
+            s2=open(p).read()
+            for mod in ['skia_dm','skia_nanobench']:
+                s2=re.sub(r'(cc_(?:binary|executable)\s*\{\s*\n\s*name:\s*"%s")' % mod, r'\1\n    enabled: false,', s2)
+            open(p,'w').write(s2)
+          except FileNotFoundError:
+            pass
+          PY2
           clone system/netd system/netd android-8.1.0_r1
           # Drop problematic frameworks/av subdirs that need unavailable deps.
           rm -rf frameworks/av/media/ndk frameworks/av/drm/mediadrm/plugins/clearkey frameworks/av/media/libstagefright/codecs/on2
