@@ -405,6 +405,9 @@ jobs:
           clone frameworks/av frameworks/av android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
+          clone external/vixl external/vixl android-8.1.0_r1
+          clone external/valgrind external/valgrind android-8.1.0_r1
+          clone external/lz4 external/lz4 android-8.1.0_r1
           # Disable all art tests to avoid missing external deps (vixl, valgrind).
           python3 - <<'PY2'
           import os, re
