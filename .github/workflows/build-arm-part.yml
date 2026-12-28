@@ -406,6 +406,15 @@ jobs:
           clone frameworks/av frameworks/av android-8.1.0_r1
           clone external/expat external/expat android-8.1.0_r1
           clone external/tremolo external/tremolo android-8.1.0_r1
+          clone external/libvpx external/libvpx android-8.1.0_r1
+          clone external/webm external/webm android-8.1.0_r1
+          clone external/flac external/flac android-8.1.0_r1
+          clone external/sonivox external/sonivox android-8.1.0_r1
+          clone external/tinyalsa external/tinyalsa android-8.1.0_r1
+          clone external/skia external/skia android-8.1.0_r1
+          clone system/netd system/netd android-8.1.0_r1
+          # Drop problematic frameworks/av subdirs that need unavailable deps.
+          rm -rf frameworks/av/media/ndk frameworks/av/drm/mediadrm/plugins/clearkey frameworks/av/media/libstagefright/codecs/on2
           # Drop libRScpp dependency from frameworks/av (frameworks/rs needs NDK, unavailable).
           sed -i 's/"libRScpp",//g' frameworks/av/media/libstagefright/Android.bp
           # Disable VTS test modules that depend on missing test base.
