@@ -414,6 +414,35 @@ jobs:
           clone system/netd system/netd android-8.1.0_r1
           # Drop problematic frameworks/av subdirs that need unavailable deps.
           rm -rf frameworks/av/media/ndk frameworks/av/drm/mediadrm/plugins/clearkey frameworks/av/media/libstagefright/codecs/on2
+          # Drop more frameworks/av deps that need unavailable repos.
+          sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/Android.bp
+          sed -i 's/"libchrome",//g' external/avb/Android.bp
+          # Disable skia nanobench (needs many missing deps).
+          python3 - <<'PY2'
+          import re
+          p='external/skia/Android.bp'
+          s2=open(p).read()
+          s2=re.sub(r'(cc_binary\s*\{\s*\n\s*name:\s*"skia_nanobench")', r'\1\n    enabled: false,', s2)
+          open(p,'w').write(s2)
+          PY2
+          # Disable audio test utility.
+          python3 - <<'PY2'
+          p='hardware/interfaces/audio/common/test/utility/Android.bp'
+          s2=open(p).read()
+          s2=s2.replace('cc_library {','cc_library {\n    enabled: false,',1)
+          open(p,'w').write(s2)
+          PY2
+          # Disable VTS test modules (need VtsHalHidlTargetTestBase).
+          find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_test {/cc_test {\n    enabled: false,/g' {} + 2>/dev/null || true
+          find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\n    enabled: false,/g' {} + 2>/dev/null || true
+          # Disable libavb_host_unittest.
+          python3 -c "
+import re
+p='external/avb/Android.bp'
+s=open(p).read()
+s=s.replace('cc_test {','cc_test {\n    enabled: false,',1)
+open(p,'w').write(s)
+" 2>/dev/null || true
           # Drop libRScpp dependency from frameworks/av (frameworks/rs needs NDK, unavailable).
           sed -i 's/"libRScpp",//g' frameworks/av/media/libstagefright/Android.bp
           sed -i 's/"libwebm",//g' frameworks/av/media/libstagefright/Android.bp
