@@ -412,11 +412,16 @@ jobs:
           clone external/tinyalsa external/tinyalsa android-8.1.0_r1
           clone external/skia external/skia android-8.1.0_r1
           # Clone skia's missing dependencies.
-          clone external/libwebp external/libwebp android-8.1.0_r1 2>/dev/null || clone external/libwebp external/libwebp
           clone external/freetype external/freetype android-8.1.0_r1 2>/dev/null || true
           clone external/libjpeg-turbo external/libjpeg-turbo android-8.1.0_r1 2>/dev/null || true
           clone external/libyuv external/libyuv android-8.1.0_r1 2>/dev/null || true
           clone external/piex external/piex android-8.1.0_r1 2>/dev/null || true
+          # Drop libwebp deps from skia (external/libwebp not available).
+          sed -i 's/"libwebp-decode",//g; s/"libwebp-encode",//g' external/skia/Android.bp 2>/dev/null || true
+          # Drop more skia deps that need unavailable repos.
+          sed -i 's/"libsfntly",//g; s/"libdng_sdk",//g; s/"libft2",//g; s/"libjpeg",//g; s/"libpiex",//g' external/skia/Android.bp 2>/dev/null || true
+          # Drop libyuv deps from frameworks/av colorconversion.
+          sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/colorconversion/Android.bp 2>/dev/null || true
           # Disable skia_dm and skia_nanobench (need many missing deps).
           python3 - <<'PY2' 2>/dev/null || true
           import re
