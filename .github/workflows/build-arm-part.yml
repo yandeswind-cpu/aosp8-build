@@ -417,6 +417,7 @@ jobs:
           rm -rf frameworks/av/media/ndk frameworks/av/drm/mediadrm/plugins/clearkey frameworks/av/media/libstagefright/codecs/on2
           # Drop libRScpp dependency from frameworks/av (frameworks/rs needs NDK, unavailable).
           sed -i 's/"libRScpp",//g' frameworks/av/media/libstagefright/Android.bp
+          sed -i 's/"libwebm",//g' frameworks/av/media/libstagefright/Android.bp
           # Disable VTS test modules that depend on missing test base.
           find hardware -name Android.bp -path '*vts*' -exec sed -i 's/cc_test {/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
           # Disable libavb_host_unittest (depends on libchrome, not needed).
