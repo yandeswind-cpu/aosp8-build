@@ -405,6 +405,19 @@ jobs:
           clone frameworks/av frameworks/av android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
+          # Disable the asm-support genrule (soong can't resolve host tool output on this toolchain).
+          python3 - <<'PY2'
+          import os
+          bp = 'art/tools/cpp-define-generator/Android.bp'
+          s2 = open(bp).read()
+          s2 = s2.replace('genrule {', 'genrule {\n    enabled: false,', 1)
+          open(bp, 'w').write(s2)
+          PY2
+          # Provide a stub asm_support_gen.h so mterp can compile.
+          mkdir -p out/soong/.intermediates/art/runtime/art_operator_srcs/gen 2>/dev/null || true
+          echo '#ifndef ASM_SUPPORT_GEN_H' > art/runtime/interpreter/mterp/out/asm_support_gen.h
+          echo '#define ASM_SUPPORT_GEN_H' >> art/runtime/interpreter/mterp/out/asm_support_gen.h
+          echo '#endif' >> art/runtime/interpreter/mterp/out/asm_support_gen.h
           clone external/vixl external/vixl android-8.1.0_r1
           clone external/valgrind external/valgrind android-8.1.0_r1
           clone external/lz4 external/lz4 android-8.1.0_r1
