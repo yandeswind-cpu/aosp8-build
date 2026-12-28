@@ -413,10 +413,8 @@ jobs:
           s2 = s2.replace('genrule {', 'genrule {\n    enabled: false,', 1)
           open(bp, 'w').write(s2)
           PY2
-          # Provide a stub asm_support_gen.h so mterp can compile.
-          echo '#ifndef ASM_SUPPORT_GEN_H' > art/runtime/asm_support_gen.h
-          echo '#define ASM_SUPPORT_GEN_H' >> art/runtime/asm_support_gen.h
-          echo '#endif' >> art/runtime/asm_support_gen.h
+          # Use pre-generated asm_support_gen.h (from AOSP tree).
+          cp art/runtime/generated/asm_support_gen.h art/runtime/asm_support_gen.h
           clone external/vixl external/vixl android-8.1.0_r1
           clone external/valgrind external/valgrind android-8.1.0_r1
           clone external/lz4 external/lz4 android-8.1.0_r1
