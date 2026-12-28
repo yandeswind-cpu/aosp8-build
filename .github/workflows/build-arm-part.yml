@@ -415,6 +415,9 @@ jobs:
           PY2
           # Use pre-generated asm_support_gen.h (from AOSP tree).
           cp art/runtime/generated/asm_support_gen.h art/runtime/asm_support_gen.h
+          # Disable libart_fake (fake debug symbols, not needed).
+          sed -i '/include .*libart_fake\/Android.mk/d' art/Android.mk
+          sed -i '/LOCAL_REQUIRED_MODULES += libart_fake/d' art/Android.mk
           clone external/vixl external/vixl android-8.1.0_r1
           clone external/valgrind external/valgrind android-8.1.0_r1
           clone external/lz4 external/lz4 android-8.1.0_r1
