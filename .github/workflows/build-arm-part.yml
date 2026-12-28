@@ -162,6 +162,17 @@ jobs:
           s=re.sub(r'if \(!WriteFile\("/sys/fs/selinux/checkreqprot", "0", &err\)\) \{', 'if (false && !WriteFile("/sys/fs/selinux/checkreqprot", "0", &err)) {', s, count=1)
           open(p,'w').write(s)
           PY
+          # init: skip first-stage mount; let second stage mount /system via mount_all.
+          python3 - <<'PY'
+          p='system/core/init/init_first_stage.cpp'
+          s=open(p).read()
+          old='bool FirstStageMount::DoFirstStageMount() {\n    // Nothing to mount.\n    if (mount_fstab_recs_.empty()) return true;\n'
+          new='bool FirstStageMount::DoFirstStageMount() {\n    // Skip first-stage mount entirely; second stage will mount.\n    return true;\n'
+          assert old in s, 'DoFirstStageMount pattern not found'
+          s=s.replace(old,new,1)
+          open(p,'w').write(s)
+          PY
+
           # init: skip re-exec to preserve mount namespace (first stage mounts persist).
           python3 - <<'PY'
           p='system/core/init/init.cpp'
