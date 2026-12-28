@@ -405,6 +405,19 @@ jobs:
           clone frameworks/av frameworks/av android-8.1.0_r1
           clone libcore libcore android-8.1.0_r1
           clone art art android-8.1.0_r1
+          sed -i 's/#include .*build\/Android.cpplint.mk/d' art/Android.mk
+          # Disable cpp-define-generator host tool (soong can't resolve output on this toolchain).
+          python3 - <<'PY2'
+          import os, glob
+          for root, dirs, files in os.walk('art/tools/cpp-define-generator'):
+              for f in files:
+                  if f == 'Android.bp':
+                      p2 = os.path.join(root, f)
+                      s2 = open(p2).read()
+                      s2 = s2.replace('cc_binary_host {', 'cc_binary_host {\n    enabled: false,')
+                      s2 = s2.replace('genrule {', 'genrule {\n    enabled: false,')
+                      open(p2, 'w').write(s2)
+          PY2
           sed -i '/include .*build\/Android.cpplint.mk/d' art/Android.mk
           sed -i '/include .*tools\/ahat\/Android.mk/d' art/Android.mk
           find art -name Android.bp -path '*cmdline*' -exec sed -i 's/^art_cc_test {$/art_cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
