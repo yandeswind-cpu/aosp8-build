@@ -436,13 +436,7 @@ jobs:
           find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_test {/cc_test {\n    enabled: false,/g' {} + 2>/dev/null || true
           find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\n    enabled: false,/g' {} + 2>/dev/null || true
           # Disable libavb_host_unittest.
-          python3 -c "
-import re
-p='external/avb/Android.bp'
-s=open(p).read()
-s=s.replace('cc_test {','cc_test {\n    enabled: false,',1)
-open(p,'w').write(s)
-" 2>/dev/null || true
+          sed -i '0,/cc_test {/s//cc_test {\n    enabled: false,/' external/avb/Android.bp 2>/dev/null || true
           # Drop libRScpp dependency from frameworks/av (frameworks/rs needs NDK, unavailable).
           sed -i 's/"libRScpp",//g' frameworks/av/media/libstagefright/Android.bp
           sed -i 's/"libwebm",//g' frameworks/av/media/libstagefright/Android.bp
