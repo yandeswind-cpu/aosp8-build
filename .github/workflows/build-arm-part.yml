@@ -423,8 +423,8 @@ jobs:
           # Drop libyuv deps from frameworks/av colorconversion.
           sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/colorconversion/Android.bp 2>/dev/null || true
           # Create stub modules for missing dependencies.
-          mkdir -p stubs
-          python3 -c "open('stubs/Android.bp','w').write('cc_library_static {\n    name: \"libsfntly\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"libjsoncpp\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"libdng_sdk\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"libpiex\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"libyuv_static\",\n    srcs: [],\n}\ncc_library_host_static {\n    name: \"libchrome\",\n    srcs: [],\n}\ncc_library_static {\n    name: \"VtsHalHidlTargetTestBase\",\n    srcs: [],\n}\n')" 2>/dev/null || true
+          # Append stub modules to external/skia/Android.bp (Soong scans it).
+          python3 -c "open('external/skia/Android.bp','a').write(chr(10)+'cc_library_static { name: \"libsfntly\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libjsoncpp\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libdng_sdk\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libpiex\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libyuv_static\", srcs: [] }'+chr(10)+'cc_library_host_static { name: \"libchrome\", srcs: [] }'+chr(10)+'cc_library_static { name: \"VtsHalHidlTargetTestBase\", srcs: [] }'+chr(10)+'python_library_host { name: \"adb_py\", srcs: [] }'+chr(10))" 2>/dev/null || true
           # Disable skia_dm and skia_nanobench (need many missing deps).
           python3 - <<'PY2' 2>/dev/null || true
           import re
