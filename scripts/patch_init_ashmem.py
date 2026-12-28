@@ -6,12 +6,7 @@ new='''    // Debug: check paths.
     LOG(INFO) << "access /system/etc: " << access("/system/etc", F_OK) << " errno=" << errno;
     LOG(INFO) << "access /system/etc/selinux: " << access("/system/etc/selinux", F_OK) << " errno=" << errno;
     LOG(INFO) << "access plat_property_contexts: " << access("/system/etc/selinux/plat_property_contexts", F_OK) << " errno=" << errno;
-    struct stat st;
-    if (stat("/system/etc/selinux/plat_property_contexts", &st) == 0) {
-        LOG(INFO) << "stat size=" << st.st_size;
-    } else {
-        LOG(ERROR) << "stat failed errno=" << errno;
-    }
+    LOG(INFO) << "access /plat_property_contexts: " << access("/plat_property_contexts", R_OK) << " errno=" << errno;
     {
         DIR* d = opendir("/system/etc/selinux");
         if (d) {
