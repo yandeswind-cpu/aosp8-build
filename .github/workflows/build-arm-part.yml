@@ -418,19 +418,25 @@ jobs:
           sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/Android.bp
           sed -i 's/"libchrome",//g' external/avb/Android.bp 2>/dev/null || true
           # Disable skia nanobench (needs many missing deps).
-          python3 - <<'PY2'
+          python3 - <<'PY2' 2>/dev/null || true
           import re
           p='external/skia/Android.bp'
-          s2=open(p).read()
-          s2=re.sub(r'(cc_binary\s*\{\s*\n\s*name:\s*"skia_nanobench")', r'\1\n    enabled: false,', s2)
-          open(p,'w').write(s2)
+          try:
+            s2=open(p).read()
+            s2=re.sub(r'(cc_binary\s*\{\s*\n\s*name:\s*"skia_nanobench")', r'\1\n    enabled: false,', s2)
+            open(p,'w').write(s2)
+          except FileNotFoundError:
+            pass
           PY2
           # Disable audio test utility.
-          python3 - <<'PY2'
+          python3 - <<'PY2' 2>/dev/null || true
           p='hardware/interfaces/audio/common/test/utility/Android.bp'
-          s2=open(p).read()
-          s2=s2.replace('cc_library {','cc_library {\n    enabled: false,',1)
-          open(p,'w').write(s2)
+          try:
+            s2=open(p).read()
+            s2=s2.replace('cc_library {','cc_library {\n    enabled: false,',1)
+            open(p,'w').write(s2)
+          except FileNotFoundError:
+            pass
           PY2
           # Disable VTS test modules (need VtsHalHidlTargetTestBase).
           find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_test {/cc_test {\n    enabled: false,/g' {} + 2>/dev/null || true
