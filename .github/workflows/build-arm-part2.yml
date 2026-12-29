@@ -189,6 +189,9 @@ jobs:
           p='system/core/init/service.cpp'
           s=open(p).read()
           s=s.replace('        scon = ComputeContextFromExecutable(name_, args_[0]);\n        if (scon == "") {\n            return false;\n        }\n', '        scon = ""; // SELinux disabled\n', 1)
+          # Remove now-unused static helper to avoid -Wunused-function under -Werror.
+          import re
+          s=re.sub(r'static std::string ComputeContextFromExecutable\(.*?^\}\n', '', s, count=1, flags=re.DOTALL|re.MULTILINE)
           open(p,'w').write(s)
           print('service.cpp patched')
           PY
