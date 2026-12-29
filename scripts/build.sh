@@ -450,6 +450,7 @@ p='hardware/interfaces/audio/common/test/utility/Android.bp'
 try:
   s2=open(p).read()
   s2=s2.replace('cc_library {','cc_library {\n    enabled: false,',1)
+  s2=s2.replace('cc_library_static {','cc_library_static {\n    enabled: false,',1)
   open(p,'w').write(s2)
 except FileNotFoundError:
   pass
@@ -461,6 +462,13 @@ find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\
 sed -i '0,/cc_test {/s//cc_test {\n    enabled: false,/' external/avb/Android.bp 2>/dev/null || true
 # Drop libRScpp dependency from frameworks/av (frameworks/rs needs NDK, unavailable).
 sed -i 's/"libRScpp",//g' frameworks/av/media/libstagefright/Android.bp
+# Disable libhwui_static_debug (needs missing deps).
+python3 - <<'PY2' 2>/dev/null || true
+p='frameworks/base/libs/hwui/Android.bp'
+s=open(p).read()
+s=s.replace('    name: "libhwui_static_debug",', '    name: "libhwui_static_debug",\n    enabled: false,')
+open(p,'w').write(s)
+PY2
 # Disable libstagefright_http_support (needs libandroid_runtime).
 python3 - <<'PY2' 2>/dev/null || true
 p='frameworks/av/media/libstagefright/http/Android.bp'
