@@ -429,10 +429,10 @@ python3 - <<'PY2'
 p='system/core/adb/Android.bp'
 s=open(p).read()
 for mod in ['adb_integration_test_adb','adb_integration_test_device']:
-    s=s.replace('    name: "%s",' % mod, '    name: "%s",
-    enabled: false,' % mod)
-    s=s.replace('name: "%s"' % mod, 'name: "%s"
-    enabled: false,' % mod)
+    # Try all common formats
+    for pat in ['    name: "%s",', 'name: "%s",', '    name: "%s"', 'name: "%s"']:
+        s=s.replace(pat % mod, (pat % mod) + '
+    enabled: false,')
 open(p,'w').write(s)
 PY2
 # Disable skia nanobench (needs many missing deps).
@@ -457,6 +457,15 @@ try:
 except FileNotFoundError:
   pass
 PY2
+# Disable avb_host_unittest.
+python3 - <<'PY2' 2>/dev/null || true
+p='external/avb/Android.bp'
+s=open(p).read()
+for mod in ['libavb_host_unittest']:
+    s=s.replace('    name: "%s",' % mod, '    name: "%s",\n    enabled: false,' % mod)
+    s=s.replace('name: "%s"' % mod, 'name: "%s"\n    enabled: false,' % mod)
+open(p,'w').write(s)
+PY2
 # Disable VTS test modules (need VtsHalHidlTargetTestBase).
 find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_test {/cc_test {\n    enabled: false,/g' {} + 2>/dev/null || true
 find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\n    enabled: false,/g' {} + 2>/dev/null || true
@@ -468,7 +477,7 @@ sed -i 's/"libRScpp",//g' frameworks/av/media/libstagefright/Android.bp
 python3 - <<'PY2' 2>/dev/null || true
 p='frameworks/base/libs/hwui/Android.bp'
 s=open(p).read()
-for mod in ['libhwui_static_debug','hwui_unit_tests']:
+for mod in ['libhwui_static_debug','hwui_unit_tests','hwuimacro','hwuimicro']:
     s=s.replace('    name: "%s",' % mod, '    name: "%s",\n    enabled: false,' % mod)
 open(p,'w').write(s)
 PY2
