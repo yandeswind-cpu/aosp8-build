@@ -18,6 +18,34 @@ clone() { # $1 repo path, $2 dest, $3 optional branch
   echo "cloned: $2"
 }
 clone build build android-8.1.0_r1
+# Replace signapk with a simple stub that doesn't need bouncycastle.
+mkdir -p build/tools/signapk/src/com/android/signapk
+cat > build/tools/signapk/src/com/android/signapk/SignApk.java <<'JAVA'
+package com.android.signapk;
+import java.io.*;
+public class SignApk {
+    public static void main(String[] args) {
+        try {
+            String input = args[args.length - 2];
+            String output = args[args.length - 1];
+            java.nio.file.Files.copy(
+                new File(input).toPath(),
+                new File(output).toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) { e.printStackTrace(); System.exit(1); }
+    }
+}
+JAVA
+# Remove bouncycastle/conscrypt deps from signapk Android.bp
+python3 - <<'PY2'
+p='build/tools/signapk/Android.bp'
+s=open(p).read()
+s=s.replace('        "apksig",
+        "bouncycastle-unbundled",
+        "bouncycastle-bcpkix-unbundled",
+        "conscrypt-unbundled",', '        "apksig",')
+open(p,'w').write(s)
+PY2
 # Disable secondary (32-bit) arch: BoardConfig sets TARGET_2ND_ARCH hard.
 sed -i '/^TARGET_2ND_/d' build/target/board/generic_arm64/BoardConfig.mk
 # Do not cross-build Windows host binaries: no real mingw toolchain/sysroot here.
@@ -908,31 +936,8 @@ if [ "$PART" = "libkeystore_binder" ]; then
   make $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
 else
 
-# Create a stub signapk.jar to bypass bouncycastle dependency.
-mkdir -p out/host/linux-x86/framework
-cat > /tmp/SignApk.java <<'JAVA'
-import java.io.*;
-public class SignApk {
-    public static void main(String[] args) {
-        try {
-  // Last two args are input and output
-  String input = args[args.length - 2];
-  String output = args[args.length - 1];
-  java.nio.file.Files.copy(
-      new File(input).toPath(),
-      new File(output).toPath(),
-      java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception e) { e.printStackTrace(); System.exit(1); }
-    }
-}
-JAVA
-AOSPBUILD="$(pwd)"
-cd /tmp && javac SignApk.java && jar cfe /tmp/signapk.jar SignApk SignApk.class
-cd "$AOSPBUILD"
-mkdir -p out/host/linux-x86/framework
-cp /tmp/signapk.jar out/host/linux-x86/framework/signapk.jar
 mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
-if [ "$PART" = "frameworks/base" ]; then echo "Skipping core/res build" >> "$LOG"; fi
+if [ "$PART" = "frameworks/base" ]; then mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
   mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
 fi
