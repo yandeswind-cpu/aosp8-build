@@ -680,15 +680,15 @@ curl -sL -o external/bouncycastle/prebuilts/bcpkix.jar https://repo1.maven.org/m
 cat > external/bouncycastle/Android.bp <<'BP'
 java_library {
     name: "bouncycastle-host",
-    srcs: ["prebuilts/bcprov.jar"],
+    libs: ["prebuilts/bcprov.jar"],
 }
 java_library {
     name: "bouncycastle-unbundled",
-    srcs: ["prebuilts/bcprov.jar"],
+    libs: ["prebuilts/bcprov.jar"],
 }
 java_library {
     name: "bouncycastle-bcpkix-unbundled",
-    srcs: ["prebuilts/bcpkix.jar"],
+    libs: ["prebuilts/bcpkix.jar"],
 }
 BP
 clone external/safe-iop external/safe-iop android-8.1.0_r1
