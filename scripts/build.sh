@@ -1023,6 +1023,12 @@ JAVAEOF
 exit 0
 STUB
   chmod +x out/host/linux-x86/bin/protoc-gen-javastream
+  # Create stub dx tool.
+  cat > out/host/linux-x86/bin/dx << 'STUB'
+#!/bin/bash
+exit 0
+STUB
+  chmod +x out/host/linux-x86/bin/dx
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
