@@ -508,6 +508,12 @@ find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\
 sed -i '0,/cc_test {/s//cc_test {\n    enabled: false,/' external/avb/Android.bp 2>/dev/null || true
 # Drop libRScpp dependency from frameworks/av (frameworks/rs needs NDK, unavailable).
 sed -i 's/"libRScpp",//g' frameworks/av/media/libstagefright/Android.bp
+# Disable modules with missing deps (libspeexresampler, libchrome, libelf).
+sed -i 's/cc_library {/cc_library {\n    enabled: false,/g' system/media/audio_utils/Android.bp 2>/dev/null || true
+sed -i '0,/cc_test {/s//cc_test {\n    enabled: false,/' external/avb/Android.bp 2>/dev/null || true
+sed -i 's/cc_binary {/cc_binary {\n    enabled: false,/g' bionic/tools/relocation_packer/Android.bp 2>/dev/null || true
+sed -i 's/cc_library {/cc_library {\n    enabled: false,/g' bionic/tools/relocation_packer/Android.bp 2>/dev/null || true
+sed -i 's/cc_test {/cc_test {\n    enabled: false,/g' bionic/tools/relocation_packer/Android.bp 2>/dev/null || true
 # Disable libhwui_static_debug and hwui_unit_tests (needs missing deps).
 python3 - <<'PY2' 2>/dev/null || true
 p='frameworks/base/libs/hwui/Android.bp'
