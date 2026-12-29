@@ -184,6 +184,16 @@ jobs:
           open(p,'w').write(''.join(lines))
           PY
 
+          # init: disable SELinux context check for services (SELinux disabled in kernel).
+          python3 - <<'PY'
+          p='system/core/init/service.cpp'
+          s=open(p).read()
+          s=s.replace('is_selinux_enabled() > 0', 'false /* selinux disabled */', 1)
+          s=s.replace('is_selinux_enabled()>0', 'false /* selinux disabled */', 1)
+          open(p,'w').write(s)
+          print('service.cpp patched, size:', len(s))
+          PY
+
           # Restore property_init and create /dev/ashmem before it (qemu virt has ashmem misc device).
           python3 ../scripts/patch_init_ashmem.py
           clone system/vold system/vold android-8.1.0_r1
