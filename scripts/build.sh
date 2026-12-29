@@ -394,7 +394,7 @@ sed -i 's/"libsfntly",//g; s/"libdng_sdk",//g; s/"libft2",//g; s/"libjpeg",//g; 
 sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/colorconversion/Android.bp 2>/dev/null || true
 # Create stub modules for missing dependencies.
 # Append stub modules to external/skia/Android.bp (Soong scans it).
-python3 -c "open('external/skia/Android.bp','a').write(chr(10)+'cc_library_static { name: \"libsfntly\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libjsoncpp\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libdng_sdk\", srcs: [] }+chr(10)+'cc_library_host_static { name: \"libchrome\", srcs: [] }'+chr(10)+'cc_library_static { name: \"VtsHalHidlTargetTestBase\", srcs: [] }'+chr(10)+'python_library_host { name: \"adb_py\", srcs: [] }'+chr(10))" 2>/dev/null || true
+python3 -c "open('external/skia/Android.bp','a').write(chr(10)+'cc_library_static { name: \"libsfntly\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libjsoncpp\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libdng_sdk\", srcs: [] }'+chr(10)+'cc_library_host_static { name: \"libchrome\", srcs: [] }'+chr(10)+'cc_library_static { name: \"VtsHalHidlTargetTestBase\", srcs: [] }'+chr(10)+'python_library_host { name: \"adb_py\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libharfbuzz_ng\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libminikin\", srcs: [] }'+chr(10)+'cc_library_static { name: \"ndk_libgnustl_static\", srcs: [] }'+chr(10)+'cc_library { name: \"libandroid_runtime\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libRScpp\", srcs: [] }'+chr(10))" 2>/dev/null || true
 # Disable skia_dm and skia_nanobench (need many missing deps).
 python3 - <<'PY2' 2>/dev/null || true
 import re
@@ -911,10 +911,10 @@ else
 mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
 if [ "$PART" = "frameworks/base" ]; then
   # Build signapk host tool first.
-  mmm tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || make signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
+  mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || make signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
 fi
-if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
+if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
   mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
 fi
 rc=$?
