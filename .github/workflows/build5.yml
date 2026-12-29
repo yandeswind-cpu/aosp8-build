@@ -1,0 +1,15 @@
+name: Build AOSP 8.1 ARM part v5
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: 'Part to build'
+        required: true
+        default: 'frameworks/base'
+jobs:
+  build-part:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: echo "placeholder"
