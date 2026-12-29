@@ -1004,8 +1004,10 @@ JAVAEOF
   _ORIGDIR=$(pwd)
   javac -d /tmp /tmp/com/android/signapk/SignApk.java 2>/dev/null && cd /tmp && jar cfe signapk.jar com.android.signapk.SignApk com/android/signapk/SignApk.class && cp /tmp/signapk.jar $_ORIGDIR/out/host/linux-x86/framework/signapk.jar 2>/dev/null || true
   cd $_ORIGDIR
-  # Build bouncycastle (needed by framework).
-  mmm external/bouncycastle -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
+  # Create stub bouncycastle jar (framework needs it).
+  mkdir -p out/target/common/obj/JAVA_LIBRARIES/bouncycastle_intermediates
+  echo "stub" > out/target/common/obj/JAVA_LIBRARIES/bouncycastle_intermediates/classes.jar
+  touch out/target/common/obj/JAVA_LIBRARIES/bouncycastle_intermediates/classes.jar.toc
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
