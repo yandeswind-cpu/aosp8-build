@@ -378,6 +378,13 @@ rm -rf external/googletest
 clone system/media system/media android-8.1.0_r1
 clone frameworks/av frameworks/av android-8.1.0_r1
 clone external/expat external/expat android-8.1.0_r1
+# expat: build against platform (remove NDK sdk_version).
+python3 - <<'PY'
+p='external/expat/Android.bp'
+s=open(p).read()
+s=s.replace('    sdk_version: \"21\",\n', '')
+open(p,'w').write(s)
+PY
 clone external/tremolo external/tremolo android-8.1.0_r1
 clone external/libvpx external/libvpx android-8.1.0_r1
 clone external/flac external/flac android-8.1.0_r1
@@ -741,6 +748,7 @@ s=s.replace('#else\nstruct ucontext;\ntypedef ucontext ucontext_t;\n', '#else\n#
 open(p,'w').write(s)
 PY
 clone external/googletest external/googletest android-8.1.0_r1
+rm -rf hardware/interfaces external/googletest
 clone external/bouncycastle external/bouncycastle android-8.1.0_r1
 # signapk: keep enabled (stub jar is in place)
 clone external/safe-iop external/safe-iop android-8.1.0_r1
