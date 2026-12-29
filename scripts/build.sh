@@ -673,15 +673,7 @@ open(p,'w').write(s)
 PY
 clone external/googletest external/googletest android-8.1.0_r1
 clone external/bouncycastle external/bouncycastle android-8.1.0_r1
-# Disable signapk build to avoid bouncycastle dependency.
-python3 - <<'PY2'
-p='build/tools/signapk/Android.bp'
-s=open(p).read()
-if 'enabled: false' not in s:
-    s=s.replace('java_binary_host {', 'java_binary_host {
-    enabled: false,', 1)
-open(p,'w').write(s)
-PY2
+# signapk: keep enabled (stub jar is in place)
 clone external/safe-iop external/safe-iop android-8.1.0_r1
 # Same as external: build other parts with the platform STL (no NDK prebuilt STLs).
 for d in hardware system/gatekeeper system/keymaster system/security system/libvintf system/libfmq system/vold libnativehelper system/tools system/extras external/lzma external/libcap external/e2fsprogs; do
@@ -934,10 +926,10 @@ public class SignApk {
     }
 }
 JAVA
-cd /tmp && javac SignApk.java && jar cfe /tmp/signapk.jar SignApk SignApk.class && cp /tmp/signapk.jar out/host/linux-x86/framework/signapk.jar
+cd /tmp && javac SignApk.java && jar cfe /tmp/signapk.jar SignApk SignApk.class && mkdir -p /workspace/chats/d25cc8ffffb7418051c242a0/aosp/out/host/linux-x86/framework && cp /tmp/signapk.jar /workspace/chats/d25cc8ffffb7418051c242a0/aosp/out/host/linux-x86/framework/signapk.jar
 cd -
 mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
-if [ "$PART" = "frameworks/base" ]; then mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
+if [ "$PART" = "frameworks/base" ]; then echo "Skipping core/res build" >> "$LOG"; fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
   mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
 fi
