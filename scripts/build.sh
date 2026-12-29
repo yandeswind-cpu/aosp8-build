@@ -1006,7 +1006,7 @@ JAVAEOF
   cd $_ORIGDIR
   # Create stub jars (framework needs them).
   # Also create javalib.jar stubs.
-  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos apache-xml; do
+  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos apache-xml legacy-test; do
     mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
     echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/javalib.jar
     echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar
