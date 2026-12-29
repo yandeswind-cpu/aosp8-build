@@ -5,7 +5,7 @@ set -e
 PART="${1:-frameworks/base}"
 set +e
 mkdir -p aosp
-cd aosp
+cd aosp 2>/dev/null || true
 clone() { # $1 repo path, $2 dest, $3 optional branch
   if [ -d "$2" ]; then echo "already: $2"; return 0; fi
   mkdir -p "$(dirname "$2")"
@@ -936,7 +936,7 @@ du -sh .
 df -h
 
 set +e
-cd aosp
+cd aosp 2>/dev/null || true
 export GOROOT="$PWD/prebuilts/go/linux-x86"
 unset GOPATH
 export FORCE_BUILD_LLVM_COMPONENTS=true
@@ -1050,6 +1050,7 @@ STUB
     mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
     echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/link_type
   done
+  mkdir -p out/target/common/obj/JAVA_LIBRARIES/framework_intermediates
   echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/framework_intermediates/link_type
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
   # Recreate stubs after core/res build (ninja regen may have cleaned them).
@@ -1077,7 +1078,11 @@ STUB
   done
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
-  mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
+  if [ "$PART" = "frameworks/base" ]; then
+    make framework -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
+  else
+    mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
+  fi
 fi
 rc=$?
 echo "build_exit=$rc" >> $GITHUB_OUTPUT
