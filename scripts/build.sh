@@ -1,4 +1,6 @@
 #!/bin/bash
+# Install missing system libs.
+sudo apt-get update -qq && sudo apt-get install -y -qq libncurses5 lib32z1 2>/dev/null || true
 set -e
 PART="${1:-frameworks/base}"
 set +e
