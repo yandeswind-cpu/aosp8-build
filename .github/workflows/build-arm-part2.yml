@@ -187,29 +187,9 @@ jobs:
           # init: skip SELinux context computation for services (SELinux disabled).
           python3 - <<'PY'
           p='system/core/init/service.cpp'
-          lines = open(p).read().splitlines(keepends=True)
-          start = None
-          for i, line in enumerate(lines):
-              if 'scon = ComputeContextFromExecutable' in line:
-                  start = i
-                  break
-          assert start is not None, 'ComputeContextFromExecutable not found'
-          # Find the opening of the else block (3 lines before)
-          else_start = start - 2
-          # Find the closing brace after the if block
-          end = start
-          for i in range(start, len(lines)):
-              if lines[i].strip() == '}' and i > start + 2:
-                  end = i
-                  break
-          assert end > start, 'closing brace not found'
-          new_lines = [
-              '        // SELinux disabled: skip context computation.\n',
-              '        scon = "";\n',
-              '    }\n',
-          ]
-          lines[else_start:end+1] = new_lines
-          open(p, 'w').write(''.join(lines))
+          s=open(p).read()
+          s=s.replace('        scon = ComputeContextFromExecutable(name_, args_[0]);\n        if (scon == "") {\n            return false;\n        }\n', '        scon = ""; // SELinux disabled\n', 1)
+          open(p,'w').write(s)
           print('service.cpp patched')
           PY
 
