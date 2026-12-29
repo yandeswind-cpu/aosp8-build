@@ -694,7 +694,7 @@ BP
 clone external/safe-iop external/safe-iop android-8.1.0_r1
 # Same as external: build other parts with the platform STL (no NDK prebuilt STLs).
 for d in hardware system/gatekeeper system/keymaster system/security system/libvintf system/libfmq system/vold libnativehelper system/tools system/extras external/lzma external/libcap external/e2fsprogs; do
-  for f in $(grep -rl '^ *sdk_version:' $d --include=Android.bp 2>/dev/null); do sed -i '/^ *sdk_version: /d' "$f"; done
+  for f in $(grep -rl '^ *sdk_version:' $d --include=Android.bp 2>/dev/null || true); do sed -i '/^ *sdk_version: /d' "$f"; done
 done
 sed -i '/name: "libnativehelper_compat_libc++",/a\    enabled: false,' libnativehelper/Android.bp
 # libnativehelper: protected visibility breaks shared link on this toolchain.
