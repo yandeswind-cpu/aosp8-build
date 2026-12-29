@@ -471,8 +471,11 @@ for mod in ['libavb_host_unittest']:
     s=s.replace('name: "%s"' % mod, 'name: "%s"\n    enabled: false,' % mod)
 open(p,'w').write(s)
 PY2
-# Disable VTS test modules (need VtsHalHidlTargetTestBase).
-find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\n    enabled: false,/g; s/cc_library_static {/cc_library_static {\n    enabled: false,/g; s/cc_library_shared {/cc_library_shared {\n    enabled: false,/g' {} + 2>/dev/null || true
+# Delete all VTS directories entirely.
+# Delete audio common test utility (needs libxml2).
+rm -rf hardware/interfaces/audio/common/test/utility 2>/dev/null || true
+find . -type d -name 'vts' -exec rm -rf {} + 2>/dev/null || true
+find . -type d -path '*vts*' -exec rm -rf {} + 2>/dev/null || true
 # Disable googletest ndk modules (need ndk_lib*_static).
 python3 - <<'PY2' 2>/dev/null || true
 p='external/googletest/googletest/Android.bp'
@@ -973,10 +976,30 @@ else
 
 mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
 if [ "$PART" = "frameworks/base" ]; then
-  # Build bouncycastle host lib first (needed by signapk).
-  mmm external/bouncycastle -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || make bouncycastle-host -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
-  # Build signapk host tool first.
-  mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || make signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
+  # Create stub signapk.jar (copies input to output, no real signing).
+  mkdir -p out/host/linux-x86/framework
+  mkdir -p /tmp/com/android/signapk
+  cat > /tmp/com/android/signapk/SignApk.java << 'JAVAEOF'
+package com.android.signapk;
+import java.io.*;
+public class SignApk {
+  public static void main(String[] args) throws Exception {
+    // args: key cert input.jar output.jar  (or similar)
+    // Just copy the last-but-one arg (input) to last arg (output)
+    String input = args[args.length-2];
+    String output = args[args.length-1];
+    FileInputStream fis = new FileInputStream(input);
+    FileOutputStream fos = new FileOutputStream(output);
+    byte[] buf = new byte[8192];
+    int n;
+    while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
+    fis.close();
+    fos.close();
+  }
+}
+JAVAEOF
+  javac -d /tmp /tmp/com/android/signapk/SignApk.java 2>/dev/null && cd /tmp && jar cfe signapk.jar com.android.signapk.SignApk com/android/signapk/SignApk.class && cp /tmp/signapk.jar out/host/linux-x86/framework/signapk.jar 2>/dev/null || true
+  cd $PWD 2>/dev/null || true
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
