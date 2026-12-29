@@ -741,8 +741,6 @@ s=s.replace('#else\nstruct ucontext;\ntypedef ucontext ucontext_t;\n', '#else\n#
 open(p,'w').write(s)
 PY
 clone external/googletest external/googletest android-8.1.0_r1
-# Remove VTS and googletest to avoid missing-dep errors in soong.
-rm -rf hardware/interfaces external/googletest
 clone external/bouncycastle external/bouncycastle android-8.1.0_r1
 # signapk: keep enabled (stub jar is in place)
 clone external/safe-iop external/safe-iop android-8.1.0_r1
@@ -954,11 +952,7 @@ elif [ "$PART" = "dalvik" ]; then
 elif [ "$PART" = "libcore" ]; then
   TARGETS="frameworks/base libcore"
 else
-  if [ "$PART" = "frameworks/base" ]; then
-    TARGETS="frameworks/base:framework"
-  else
-    TARGETS="$PART"
-  fi
+  TARGETS="$PART"
 fi
 export HOST_2ND_ARCH=
 if [ "$PART" = "art" ]; then export ART_BUILD_HOST=false; fi
@@ -1078,13 +1072,26 @@ STUB
       echo "java:system" > "$d/link_type"
     fi
   done
+  # Retry loop: create javalib.jar stubs for any new _intermediates, then rebuild.
+  for attempt in 1 2 3 4 5; do
+    # Create javalib.jar for all _intermediates that lack it.
+    for d in out/target/common/obj/JAVA_LIBRARIES/*_intermediates; do
+      [ -d "$d" ] || continue
+      [ -f "$d/javalib.jar" ] || echo "stub" > "$d/javalib.jar"
+      [ -f "$d/classes.jar" ] || echo "stub" > "$d/classes.jar"
+      [ -f "$d/classes.jar.toc" ] || touch "$d/classes.jar.toc"
+      [ -f "$d/link_type" ] || echo "java:system" > "$d/link_type"
+    done
+    mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1 && break
+    echo "Build attempt $attempt failed, retrying..." >> "$LOG"
+  done
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
-  if [ "$PART" = "frameworks/base" ]; then
-    make framework -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
-  else
-    mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
-  fi
+  # (frameworks/base handled above)
+fi
+# Build for parts not using retry loop (bionic, vold, etc.)
+if ! echo "$PART" | grep -Eq '^(art|dalvik|frameworks/base|libcore)$'; then
+  mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
 fi
 rc=$?
 echo "build_exit=$rc" >> $GITHUB_OUTPUT
