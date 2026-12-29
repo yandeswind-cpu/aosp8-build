@@ -1029,8 +1029,14 @@ STUB
 exit 0
 STUB
   chmod +x out/host/linux-x86/bin/dx
-  # Create link_type marker files.
-  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos; do
+  # Create link_type marker files for all stubs.
+  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos android.hardware.health-V1.0-java-constants android.hardware.thermal-V1.0-java-constants android.hardware.tv.input-V1.0-java-constants; do
+    mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
+    echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/link_type
+  done
+  # Also create link_type for any discovered java-constants.
+  for jar in $(grep -rhoE '[a-zA-Z0-9._-]+-java-constants' frameworks/base 2>/dev/null | sort -u); do
+    mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
     echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/link_type
   done
   echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/framework_intermediates/link_type
