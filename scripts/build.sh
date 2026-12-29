@@ -674,21 +674,21 @@ PY
 clone external/googletest external/googletest android-8.1.0_r1
 clone external/bouncycastle external/bouncycastle android-8.1.0_r1
 # Replace bouncycastle with java_import prebuilt modules from Maven.
-mkdir -p prebuilts/bouncycastle
-curl -sL -o prebuilts/bouncycastle/bcprov.jar https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15on/1.56/bcprov-jdk15on-1.56.jar
-curl -sL -o prebuilts/bouncycastle/bcpkix.jar https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-jdk15on/1.56/bcpkix-jdk15on-1.56.jar
+mkdir -p external/bouncycastle/prebuilts
+curl -sL -o external/bouncycastle/prebuilts/bcprov.jar https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15on/1.56/bcprov-jdk15on-1.56.jar
+curl -sL -o external/bouncycastle/prebuilts/bcpkix.jar https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-jdk15on/1.56/bcpkix-jdk15on-1.56.jar
 cat > external/bouncycastle/Android.bp <<'BP'
 java_library {
     name: "bouncycastle-host",
-    srcs: ["../../prebuilts/bouncycastle/bcprov.jar"],
+    srcs: ["prebuilts/bcprov.jar"],
 }
 java_library {
     name: "bouncycastle-unbundled",
-    srcs: ["../../prebuilts/bouncycastle/bcprov.jar"],
+    srcs: ["prebuilts/bcprov.jar"],
 }
 java_library {
     name: "bouncycastle-bcpkix-unbundled",
-    srcs: ["../../prebuilts/bouncycastle/bcpkix.jar"],
+    srcs: ["prebuilts/bcpkix.jar"],
 }
 BP
 clone external/safe-iop external/safe-iop android-8.1.0_r1
