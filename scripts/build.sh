@@ -751,6 +751,8 @@ clone external/googletest external/googletest android-8.1.0_r1
 # Remove only VTS test directories (not entire hardware/interfaces).
 find hardware/interfaces -type d -name vts -exec rm -rf {} + 2>/dev/null || true
 rm -rf hardware/interfaces/audio/common/test
+# Remove subdirs references to deleted vts/test directories.
+find hardware/interfaces -name Android.bp -exec sed -i '/vts/d; /common\/test/d' {} + 2>/dev/null || true
 # Disable googletest ndk modules (need ndk_lib*_static).
 python3 - <<'PY2' 2>/dev/null || true
 p='external/googletest/googletest/Android.bp'
