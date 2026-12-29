@@ -770,14 +770,8 @@ s=s.replace('#else\nstruct ucontext;\ntypedef ucontext ucontext_t;\n', '#else\n#
 open(p,'w').write(s)
 PY
 clone external/googletest external/googletest android-8.1.0_r1
-# Disable googletest ndk modules (need ndk_lib*_static).
-python3 - <<'PY'
-for p in ['external/googletest/googletest/Android.bp', 'external/googletest/googlemock/Android.bp']:
-    s=open(p).read()
-    for mod in ['libgtest_ndk_gnustl','libgtest_main_ndk_gnustl','libgtest_ndk_c++','libgtest_main_ndk_c++','libgtest_ndk_stlport','libgtest_main_ndk_stlport','libgmock_ndk','libgmock_main_ndk']:
-        s=s.replace('    name: "%s",' % mod, '    name: "%s",\n    enabled: false,' % mod)
-    open(p,'w').write(s)
-PY
+# Remove googletest entirely (not needed for framework build, causes soong errors).
+rm -rf external/googletest
 # Remove only VTS test directories (not entire hardware/interfaces).
 find hardware/interfaces -type d -name vts -exec rm -rf {} + 2>/dev/null || true
 rm -rf hardware/interfaces/audio/common/test
