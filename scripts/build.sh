@@ -741,6 +741,8 @@ s=s.replace('#else\nstruct ucontext;\ntypedef ucontext ucontext_t;\n', '#else\n#
 open(p,'w').write(s)
 PY
 clone external/googletest external/googletest android-8.1.0_r1
+# Remove VTS and googletest to avoid missing-dep errors in soong.
+rm -rf hardware/interfaces external/googletest
 clone external/bouncycastle external/bouncycastle android-8.1.0_r1
 # signapk: keep enabled (stub jar is in place)
 clone external/safe-iop external/safe-iop android-8.1.0_r1
