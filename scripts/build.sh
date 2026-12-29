@@ -472,6 +472,23 @@ for mod in ['libavb_host_unittest']:
 open(p,'w').write(s)
 PY2
 # Disable VTS test modules (need VtsHalHidlTargetTestBase).
+find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\n    enabled: false,/g; s/cc_library_static {/cc_library_static {\n    enabled: false,/g; s/cc_library_shared {/cc_library_shared {\n    enabled: false,/g' {} + 2>/dev/null || true
+# Disable googletest ndk modules (need ndk_lib*_static).
+python3 - <<'PY2' 2>/dev/null || true
+p='external/googletest/googletest/Android.bp'
+s=open(p).read()
+for mod in ['libgtest_ndk_gnustl','libgtest_main_ndk_gnustl','libgtest_ndk_c++','libgtest_main_ndk_c++','libgtest_ndk_stlport','libgtest_main_ndk_stlport']:
+    s=s.replace('    name: "%s",' % mod, '    name: "%s",\n    enabled: false,' % mod)
+open(p,'w').write(s)
+PY2
+# Disable audio common test utility (needs libxml2).
+python3 - <<'PY2' 2>/dev/null || true
+p='hardware/interfaces/audio/common/test/utility/Android.bp'
+s=open(p).read()
+for t in ['cc_library','cc_library_static','cc_library_shared','cc_binary','cc_test']:
+    s=s.replace(t+' {',t+' {\n    enabled: false,',1)
+open(p,'w').write(s)
+PY2
 find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_test {/cc_test {\n    enabled: false,/g' {} + 2>/dev/null || true
 find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\n    enabled: false,/g' {} + 2>/dev/null || true
 # Disable libavb_host_unittest.
@@ -956,6 +973,8 @@ else
 
 mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
 if [ "$PART" = "frameworks/base" ]; then
+  # Build bouncycastle host lib first (needed by signapk).
+  mmm external/bouncycastle -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || make bouncycastle-host -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
   # Build signapk host tool first.
   mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || make signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
