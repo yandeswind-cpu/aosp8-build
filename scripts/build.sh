@@ -931,7 +931,6 @@ cd /tmp && javac SignApk.java && jar cfe /tmp/signapk.jar SignApk SignApk.class
 cd "$AOSPBUILD"
 mkdir -p out/host/linux-x86/framework
 cp /tmp/signapk.jar out/host/linux-x86/framework/signapk.jar
-cd -
 mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
 if [ "$PART" = "frameworks/base" ]; then echo "Skipping core/res build" >> "$LOG"; fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
