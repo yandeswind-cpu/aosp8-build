@@ -1005,7 +1005,7 @@ JAVAEOF
   javac -d /tmp /tmp/com/android/signapk/SignApk.java 2>/dev/null && cd /tmp && jar cfe signapk.jar com.android.signapk.SignApk com/android/signapk/SignApk.class && cp /tmp/signapk.jar $_ORIGDIR/out/host/linux-x86/framework/signapk.jar 2>/dev/null || true
   cd $_ORIGDIR
   # Create stub jars (framework needs them).
-  for jar in bouncycastle conscrypt okhttp core-oj core-libart; do
+  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform; do
     mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
     echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar
     touch out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar.toc
