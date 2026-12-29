@@ -1,4 +1,4 @@
-name: Build AOSP 8.1 ARM part
+name: Build AOSP 8.1 ARM part v2
 
 on:
   workflow_dispatch:
