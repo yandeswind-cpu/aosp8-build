@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 PART="${1:-frameworks/base}"
-set -e
+set +e
 mkdir -p aosp
 cd aosp
 clone() { # $1 repo path, $2 dest, $3 optional branch
