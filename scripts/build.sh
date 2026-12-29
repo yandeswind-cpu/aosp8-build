@@ -57,6 +57,15 @@ ln -sf build/soong/bootstrap.bash bootstrap.bash
 sed -i 's|"-Wl,--fatal-warnings",|"-Wl,-rpath-link,out/target/product/generic_x86_64/system/lib64", "-Wl,-rpath-link,out/soong/.intermediates/bionic/libdl/ld-android/android_x86_64_shared_core", "-Wl,--allow-shlib-undefined",|' build/soong/cc/config/x86_64_device.go
 if [ ! -f Makefile ] && [ -f build/core/root.mk ]; then cp build/core/root.mk Makefile; fi
 clone bionic bionic android-8.1.0_r1
+# Disable relocation_packer (needs libelf).
+python3 - <<'PY'
+p='bionic/tools/relocation_packer/Android.bp'
+s=open(p).read()
+s=s.replace('cc_binary {', 'cc_binary {\n    enabled: false,')
+s=s.replace('cc_library {', 'cc_library {\n    enabled: false,')
+s=s.replace('cc_test {', 'cc_test {\n    enabled: false,')
+open(p,'w').write(s)
+PY
 # bionic 8.1 relies on emulated TLS; provide __emutls_get_address from compiler-rt.
 cat > bionic/libc/bionic/emutls_wrapper.c <<'EOF'
 #include "../../../external/compiler-rt/lib/builtins/emutls.c"
@@ -382,7 +391,7 @@ clone external/expat external/expat android-8.1.0_r1
 python3 - <<'PY'
 p='external/expat/Android.bp'
 s=open(p).read()
-s=s.replace('    sdk_version: \"21\",\n', '')
+s=__import__('re').sub(r'    sdk_version: "21",\n', '', s)
 open(p,'w').write(s)
 PY
 clone external/tremolo external/tremolo android-8.1.0_r1
@@ -686,6 +695,13 @@ PY2
 clone external/pcre external/pcre android-8.1.0_r1
 clone external/libdrm external/libdrm android-8.1.0_r1
 clone external/avb external/avb android-8.1.0_r1
+# Disable avb host unittest (needs libchrome).
+python3 - <<'PY'
+p='external/avb/Android.bp'
+s=open(p).read()
+s=s.replace('    name: "libavb_host_unittest",', '    name: "libavb_host_unittest",\n    enabled: false,')
+open(p,'w').write(s)
+PY
 clone external/e2fsprogs external/e2fsprogs android-8.1.0_r1
 python3 - <<'PY2'
 p='external/e2fsprogs/misc/create_inode.c'
@@ -754,6 +770,14 @@ s=s.replace('#else\nstruct ucontext;\ntypedef ucontext ucontext_t;\n', '#else\n#
 open(p,'w').write(s)
 PY
 clone external/googletest external/googletest android-8.1.0_r1
+# Disable googletest ndk modules (need ndk_lib*_static).
+python3 - <<'PY'
+for p in ['external/googletest/googletest/Android.bp', 'external/googletest/googlemock/Android.bp']:
+    s=open(p).read()
+    for mod in ['libgtest_ndk_gnustl','libgtest_main_ndk_gnustl','libgtest_ndk_c++','libgtest_main_ndk_c++','libgtest_ndk_stlport','libgtest_main_ndk_stlport','libgmock_ndk','libgmock_main_ndk']:
+        s=s.replace('    name: "%s",' % mod, '    name: "%s",\n    enabled: false,' % mod)
+    open(p,'w').write(s)
+PY
 # Remove only VTS test directories (not entire hardware/interfaces).
 find hardware/interfaces -type d -name vts -exec rm -rf {} + 2>/dev/null || true
 rm -rf hardware/interfaces/audio/common/test
