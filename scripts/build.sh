@@ -1015,6 +1015,14 @@ JAVAEOF
     echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar
     touch out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar.toc
   done
+  # Create stub protoc-gen-javastream.
+  mkdir -p out/host/linux-x86/bin
+  cat > out/host/linux-x86/bin/protoc-gen-javastream << 'STUB'
+#!/bin/bash
+# Stub: just exit 0
+exit 0
+STUB
+  chmod +x out/host/linux-x86/bin/protoc-gen-javastream
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
