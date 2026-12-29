@@ -748,7 +748,17 @@ s=s.replace('#else\nstruct ucontext;\ntypedef ucontext ucontext_t;\n', '#else\n#
 open(p,'w').write(s)
 PY
 clone external/googletest external/googletest android-8.1.0_r1
-rm -rf hardware/interfaces external/googletest
+# Remove only VTS test directories (not entire hardware/interfaces).
+find hardware/interfaces -type d -name vts -exec rm -rf {} + 2>/dev/null || true
+rm -rf hardware/interfaces/audio/common/test
+# Disable googletest ndk modules (need ndk_lib*_static).
+python3 - <<'PY2' 2>/dev/null || true
+p='external/googletest/googletest/Android.bp'
+s=open(p).read()
+for mod in ['libgtest_ndk_gnustl','libgtest_main_ndk_gnustl','libgtest_ndk_c++','libgtest_main_ndk_c++','libgtest_ndk_stlport','libgtest_main_ndk_stlport']:
+    s=s.replace('    name: "%s",' % mod, '    name: "%s",\n    enabled: false,' % mod)
+open(p,'w').write(s)
+PY2
 clone external/bouncycastle external/bouncycastle android-8.1.0_r1
 # signapk: keep enabled (stub jar is in place)
 clone external/safe-iop external/safe-iop android-8.1.0_r1
@@ -1090,7 +1100,11 @@ STUB
       [ -f "$d/classes.jar.toc" ] || touch "$d/classes.jar.toc"
       [ -f "$d/link_type" ] || echo "java:system" > "$d/link_type"
     done
-    mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1 && break
+    if [ "$PART" = "frameworks/base" ]; then
+      make framework -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1 && break
+    else
+      mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1 && break
+    fi
     echo "Build attempt $attempt failed, retrying..." >> "$LOG"
   done
 fi
