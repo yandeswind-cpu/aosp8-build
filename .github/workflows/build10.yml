@@ -23,3 +23,10 @@ jobs:
           echo "Building ${{ github.event.inputs.part }}"
           # Full build logic is in scripts/build.sh
           bash scripts/build.sh ${{ github.event.inputs.part }}
+      - name: Upload build output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: /tmp/build-output.tar.gz
+          retention-days: 7

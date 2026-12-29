@@ -1060,5 +1060,17 @@ tail -n 120 "/tmp/${PART//\//_}-build.log"
 # collect built artifacts
 find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
 wc -l /tmp/built-files.txt
+# Package build output jars
+mkdir -p /tmp/build-output
+for f in $(find out -name '*.jar' -path '*JAVA_LIBRARIES*' 2>/dev/null); do cp "$f" /tmp/build-output/ 2>/dev/null; done
+# Also collect .so files
+for f in $(find out -name '*.so' 2>/dev/null | head -100); do
+  bn=$(basename "$f")
+  cp "$f" /tmp/build-output/ 2>/dev/null
+done
+cd /tmp && tar czf /tmp/build-output.tar.gz build-output/ && cp /tmp/build-output.tar.gz /tmp/
+cd /workspace/chats/d25cc8ffffb7418051c242a0/aosp 2>/dev/null || cd /workspace/chats/d25cc8ffffb7418051c242a0
+echo "build_output_tar=/tmp/build-output.tar.gz"
+ls -lh /tmp/build-output.tar.gz
 exit $rc
 
