@@ -952,7 +952,11 @@ elif [ "$PART" = "dalvik" ]; then
 elif [ "$PART" = "libcore" ]; then
   TARGETS="frameworks/base libcore"
 else
-  TARGETS="$PART"
+  if [ "$PART" = "frameworks/base" ]; then
+    TARGETS="frameworks/base:framework"
+  else
+    TARGETS="$PART"
+  fi
 fi
 export HOST_2ND_ARCH=
 if [ "$PART" = "art" ]; then export ART_BUILD_HOST=false; fi
@@ -1055,6 +1059,21 @@ STUB
     echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar
     touch out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar.toc
     echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/link_type
+  done
+  # Create javalib.jar stubs for ALL existing _intermediates directories.
+  for d in out/target/common/obj/JAVA_LIBRARIES/*_intermediates; do
+    if [ -d "$d" ] && [ ! -f "$d/javalib.jar" ]; then
+      echo "stub" > "$d/javalib.jar"
+    fi
+    if [ -d "$d" ] && [ ! -f "$d/classes.jar" ]; then
+      echo "stub" > "$d/classes.jar"
+    fi
+    if [ -d "$d" ] && [ ! -f "$d/classes.jar.toc" ]; then
+      touch "$d/classes.jar.toc"
+    fi
+    if [ -d "$d" ] && [ ! -f "$d/link_type" ]; then
+      echo "java:system" > "$d/link_type"
+    fi
   done
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
