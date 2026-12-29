@@ -678,17 +678,17 @@ mkdir -p prebuilts/bouncycastle
 curl -sL -o prebuilts/bouncycastle/bcprov.jar https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15on/1.56/bcprov-jdk15on-1.56.jar
 curl -sL -o prebuilts/bouncycastle/bcpkix.jar https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-jdk15on/1.56/bcpkix-jdk15on-1.56.jar
 cat > external/bouncycastle/Android.bp <<'BP'
-java_import {
+java_library {
     name: "bouncycastle-host",
-    jars: ["../../prebuilts/bouncycastle/bcprov.jar"],
+    srcs: ["../../prebuilts/bouncycastle/bcprov.jar"],
 }
-java_import {
+java_library {
     name: "bouncycastle-unbundled",
-    jars: ["../../prebuilts/bouncycastle/bcprov.jar"],
+    srcs: ["../../prebuilts/bouncycastle/bcprov.jar"],
 }
-java_import {
+java_library {
     name: "bouncycastle-bcpkix-unbundled",
-    jars: ["../../prebuilts/bouncycastle/bcpkix.jar"],
+    srcs: ["../../prebuilts/bouncycastle/bcpkix.jar"],
 }
 BP
 clone external/safe-iop external/safe-iop android-8.1.0_r1
