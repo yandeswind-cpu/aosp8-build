@@ -998,8 +998,9 @@ public class SignApk {
   }
 }
 JAVAEOF
-  javac -d /tmp /tmp/com/android/signapk/SignApk.java 2>/dev/null && cd /tmp && jar cfe signapk.jar com.android.signapk.SignApk com/android/signapk/SignApk.class && cp /tmp/signapk.jar out/host/linux-x86/framework/signapk.jar 2>/dev/null || true
-  cd $PWD 2>/dev/null || true
+  _ORIGDIR=$(pwd)
+  javac -d /tmp /tmp/com/android/signapk/SignApk.java 2>/dev/null && cd /tmp && jar cfe signapk.jar com.android.signapk.SignApk com/android/signapk/SignApk.class && cp /tmp/signapk.jar $_ORIGDIR/out/host/linux-x86/framework/signapk.jar 2>/dev/null || true
+  cd $_ORIGDIR
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
