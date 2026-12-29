@@ -909,8 +909,12 @@ if [ "$PART" = "libkeystore_binder" ]; then
 else
 
 mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
-if [ "$PART" = "frameworks/base" ]; then mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
-if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
+if [ "$PART" = "frameworks/base" ]; then
+  # Build signapk host tool first.
+  mmm tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || make signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
+  mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
+fi
+if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
   mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
 fi
 rc=$?
