@@ -394,7 +394,7 @@ sed -i 's/"libsfntly",//g; s/"libdng_sdk",//g; s/"libft2",//g; s/"libjpeg",//g; 
 sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/colorconversion/Android.bp 2>/dev/null || true
 # Create stub modules for missing dependencies.
 # Append stub modules to external/skia/Android.bp (Soong scans it).
-python3 -c "open('external/skia/Android.bp','a').write(chr(10)+'cc_library_static { name: \"libsfntly\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libjsoncpp\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libdng_sdk\", srcs: [] }'+chr(10)+'cc_library_host_static { name: \"libchrome\", srcs: [] }'+chr(10)+'cc_library_static { name: \"VtsHalHidlTargetTestBase\", srcs: [] }'+chr(10)+'python_library_host { name: \"adb_py\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libharfbuzz_ng\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libminikin\", srcs: [] }'+chr(10)+'cc_library_static { name: \"ndk_libgnustl_static\", srcs: [] }'+chr(10)+'cc_library { name: \"libandroid_runtime\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libRScpp\", srcs: [] }'+chr(10))" 2>/dev/null || true
+python3 -c "open('external/skia/Android.bp','a').write(chr(10)+'cc_library_static { name: \"libsfntly\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libjsoncpp\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libdng_sdk\", srcs: [] }'+chr(10)+'cc_library_host_static { name: \"libchrome\", srcs: [] }'+chr(10)+'cc_library_static { name: \"VtsHalHidlTargetTestBase\", srcs: [] }'+chr(10)+'python_library_host { name: \"adb_py\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libxml2\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libharfbuzz_ng\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libminikin\", srcs: [] }'+chr(10)+'cc_library_static { name: \"ndk_libgnustl_static\", srcs: [] }'+chr(10)+'cc_library { name: \"libandroid_runtime\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libRScpp\", srcs: [] }'+chr(10))" 2>/dev/null || true
 # Disable skia_dm and skia_nanobench (need many missing deps).
 python3 - <<'PY2' 2>/dev/null || true
 import re
@@ -424,6 +424,15 @@ rm -rf frameworks/av/media/ndk frameworks/av/drm/mediadrm/plugins/clearkey frame
 # Drop more frameworks/av deps that need unavailable repos.
 sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/Android.bp
 sed -i 's/"libchrome",//g' external/avb/Android.bp 2>/dev/null || true
+# Disable test modules needing stubs
+python3 - <<'PY2'
+p='system/core/adb/Android.bp'
+s=open(p).read()
+for mod in ['adb_integration_test_adb','adb_integration_test_device']:
+    s=s.replace('    name: "%s",' % mod, '    name: "%s",
+    enabled: false,' % mod)
+open(p,'w').write(s)
+PY2
 # Disable skia nanobench (needs many missing deps).
 python3 - <<'PY2' 2>/dev/null || true
 import re
@@ -452,11 +461,23 @@ find . -path '*vts*' -name Android.bp -exec sed -i 's/cc_library {/cc_library {\
 sed -i '0,/cc_test {/s//cc_test {\n    enabled: false,/' external/avb/Android.bp 2>/dev/null || true
 # Drop libRScpp dependency from frameworks/av (frameworks/rs needs NDK, unavailable).
 sed -i 's/"libRScpp",//g' frameworks/av/media/libstagefright/Android.bp
+# Disable libstagefright_http_support (needs libandroid_runtime).
+python3 - <<'PY2' 2>/dev/null || true
+p='frameworks/av/media/libstagefright/http/Android.bp'
+s=open(p).read()
+s=s.replace('    name: "libstagefright_http_support",', '    name: "libstagefright_http_support",\n    enabled: false,')
+open(p,'w').write(s)
+PY2
 sed -i 's/"libwebm",//g' frameworks/av/media/libstagefright/Android.bp
 # Disable VTS test modules that depend on missing test base.
 find hardware -name Android.bp -path '*vts*' -exec sed -i 's/cc_test {/cc_test {\n    enabled: false,/' {} + 2>/dev/null || true
 # Disable libavb_host_unittest (depends on libchrome, not needed).
-sed -i 's/cc_test {/cc_test {\n    enabled: false,/' external/avb/Android.bp 2>/dev/null || true
+python3 - <<'PY2' 2>/dev/null || true
+p='external/avb/Android.bp'
+s=open(p).read()
+s=s.replace('    name: "libavb_host_unittest",', '    name: "libavb_host_unittest",\n    enabled: false,')
+open(p,'w').write(s)
+PY2
 clone libcore libcore android-8.1.0_r1
 clone art art android-8.1.0_r1
 # Disable the asm-support genrule (soong can't resolve host tool output on this toolchain).
