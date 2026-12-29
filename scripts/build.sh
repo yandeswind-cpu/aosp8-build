@@ -1037,7 +1037,7 @@ exit 0
 STUB
   chmod +x out/host/linux-x86/bin/dx
   # Create link_type marker files for all stubs.
-  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos android.hardware.health-V1.0-java-constants android.hardware.thermal-V1.0-java-constants android.hardware.tv.input-V1.0-java-constants; do
+  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos legacy-test android.hardware.health-V1.0-java-constants android.hardware.thermal-V1.0-java-constants android.hardware.tv.input-V1.0-java-constants; do
     mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
     echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/link_type
   done
@@ -1048,6 +1048,14 @@ STUB
   done
   echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/framework_intermediates/link_type
   mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1
+  # Recreate stubs after core/res build (ninja regen may have cleaned them).
+  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos apache-xml legacy-test; do
+    mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
+    echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/javalib.jar
+    echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar
+    touch out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar.toc
+    echo "java:system" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/link_type
+  done
 fi
 if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm build/tools/signapk -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
   mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
