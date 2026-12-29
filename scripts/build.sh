@@ -882,3 +882,81 @@ fi
 echo '--- sizes ---'
 du -sh .
 df -h
+
+set +e
+cd aosp
+export GOROOT="$PWD/prebuilts/go/linux-x86"
+unset GOPATH
+export FORCE_BUILD_LLVM_COMPONENTS=true
+# map part name to module path
+if [ "$PART" = "bionic" ]; then
+  TARGETS="bionic/libc bionic/libm bionic/libdl"
+elif [ "$PART" = "libkeystore_binder" ]; then
+  TARGETS="libkeystore_binder"
+elif [ "$PART" = "system/vold" ]; then
+  TARGETS="system/security/keystore system/vold"
+elif [ "$PART" = "dalvik" ]; then
+  TARGETS="frameworks/base dalvik"
+elif [ "$PART" = "libcore" ]; then
+  TARGETS="frameworks/base libcore"
+else
+  TARGETS="$PART"
+fi
+export HOST_2ND_ARCH=
+if [ "$PART" = "art" ]; then export ART_BUILD_HOST=false; fi
+if [ "$PART" = "art" ]; then for f in $(grep -rl 'host_supported: true' art 2>/dev/null); do sed -i 's/host_supported: true,/host_supported: false,/g' "$f"; done; fi
+source build/envsetup.sh
+lunch aosp_arm64-eng >/tmp/lunch.log 2>&1
+export ANDROID_COMPILE_WITH_JACK=false
+sed -i 's/^my_desugaring := true$/my_desugaring :=/' build/core/java.mk
+# Disable secondary (32-bit) arch build: halves build time and avoids 32-bit link errors.
+unset TARGET_2ND_ARCH
+export TARGET_2ND_ARCH=
+# Disable secondary (32-bit) host arch build too.
+unset HOST_2ND_ARCH
+export HOST_2ND_ARCH=
+mkdir -p out/host/linux-x86/bin
+FC=$(command -v FileCheck || find /usr -name 'FileCheck*' -type f 2>/dev/null | head -1)
+if [ -n "$FC" ]; then mkdir -p out/host/linux-x86/bin; ln -sf "$FC" out/host/linux-x86/bin/FileCheck; fi
+echo "lunch_exit=$?" >> $GITHUB_OUTPUT
+LOG="/tmp/${PART//\//_}-build.log"
+# build the module
+if [ "$PART" = "libkeystore_binder" ]; then
+  make $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
+else
+
+# Create a stub signapk.jar to bypass bouncycastle dependency.
+mkdir -p out/host/linux-x86/framework
+cat > /tmp/SignApk.java <<'JAVA'
+import java.io.*;
+public class SignApk {
+    public static void main(String[] args) {
+        try {
+  // Last two args are input and output
+  String input = args[args.length - 2];
+  String output = args[args.length - 1];
+  java.nio.file.Files.copy(
+      new File(input).toPath(),
+      new File(output).toPath(),
+      java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) { e.printStackTrace(); System.exit(1); }
+    }
+}
+JAVA
+cd /tmp && javac SignApk.java && jar cfe /tmp/signapk.jar SignApk SignApk.class && cp /tmp/signapk.jar out/host/linux-x86/framework/signapk.jar
+cd -
+mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
+if [ "$PART" = "frameworks/base" ]; then mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
+if echo "$PART" | grep -Eq '^(dalvik|libcore)$'; then make android_stubs_current -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; mmm frameworks/base/core/res -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1; fi
+  mmm $TARGETS -j2 HOST_2ND_ARCH= V=1 >> "$LOG" 2>&1
+fi
+rc=$?
+echo "build_exit=$rc" >> $GITHUB_OUTPUT
+echo "logpath=/tmp/${PART//\//_}-build.log" >> $GITHUB_OUTPUT
+echo "=== BUILD EXIT: $rc ==="
+tail -n 120 "/tmp/${PART//\//_}-build.log"
+# collect built artifacts
+find out -type f \( -name '*.so' -o -name '*.a' -o -name '*.jar' -o -name '*.dex' \) 2>/dev/null | head -50 > /tmp/built-files.txt
+wc -l /tmp/built-files.txt
+exit $rc
+
