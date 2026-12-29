@@ -673,24 +673,15 @@ open(p,'w').write(s)
 PY
 clone external/googletest external/googletest android-8.1.0_r1
 clone external/bouncycastle external/bouncycastle android-8.1.0_r1
-# Replace bouncycastle with java_import prebuilt modules from Maven.
-mkdir -p external/bouncycastle/prebuilts
-curl -sL -o external/bouncycastle/prebuilts/bcprov.jar https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15on/1.56/bcprov-jdk15on-1.56.jar
-curl -sL -o external/bouncycastle/prebuilts/bcpkix.jar https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-jdk15on/1.56/bcpkix-jdk15on-1.56.jar
-cat > external/bouncycastle/Android.bp <<'BP'
-java_library {
-    name: "bouncycastle-host",
-    libs: ["prebuilts/bcprov.jar"],
-}
-java_library {
-    name: "bouncycastle-unbundled",
-    libs: ["prebuilts/bcprov.jar"],
-}
-java_library {
-    name: "bouncycastle-bcpkix-unbundled",
-    libs: ["prebuilts/bcpkix.jar"],
-}
-BP
+# Disable signapk build to avoid bouncycastle dependency.
+python3 - <<'PY2'
+p='build/tools/signapk/Android.bp'
+s=open(p).read()
+if 'enabled: false' not in s:
+    s=s.replace('java_binary_host {', 'java_binary_host {
+    enabled: false,', 1)
+open(p,'w').write(s)
+PY2
 clone external/safe-iop external/safe-iop android-8.1.0_r1
 # Same as external: build other parts with the platform STL (no NDK prebuilt STLs).
 for d in hardware system/gatekeeper system/keymaster system/security system/libvintf system/libfmq system/vold libnativehelper system/tools system/extras external/lzma external/libcap external/e2fsprogs; do
