@@ -1006,9 +1006,11 @@ JAVAEOF
   cd $_ORIGDIR
   # Create stub jars (framework needs them).
   # Also create javalib.jar stubs.
-  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos; do
+  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos apache-xml; do
     mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
     echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/javalib.jar
+    echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar
+    touch out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar.toc
   done
   # Create stubs for all HAL java-constants referenced by framework.
   JARS="bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos android.hardware.health-V1.0-java-constants android.hardware.thermal-V1.0-java-constants android.hardware.tv.input-V1.0-java-constants"
