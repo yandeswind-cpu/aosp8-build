@@ -394,7 +394,12 @@ sed -i 's/"libsfntly",//g; s/"libdng_sdk",//g; s/"libft2",//g; s/"libjpeg",//g; 
 sed -i 's/"libyuv_static",//g' frameworks/av/media/libstagefright/colorconversion/Android.bp 2>/dev/null || true
 # Create stub modules for missing dependencies.
 # Append stub modules to external/skia/Android.bp (Soong scans it).
-python3 -c "open('external/skia/Android.bp','a').write(chr(10)+'cc_library_static { name: \"libsfntly\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libjsoncpp\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libdng_sdk\", srcs: [] }'+chr(10)+'cc_library_host_static { name: \"libchrome\", srcs: [] }'+chr(10)+'cc_library_static { name: \"VtsHalHidlTargetTestBase\", srcs: [] }'+chr(10)+'python_library_host { name: \"adb_py\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libxml2\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libharfbuzz_ng\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libminikin\", srcs: [] }'+chr(10)+'cc_library_static { name: \"ndk_libgnustl_static\", srcs: [] }'+chr(10)+'cc_library { name: \"libandroid_runtime\", srcs: [] }'+chr(10)+'cc_library_static { name: \"libRScpp\", srcs: [] }'+chr(10))" 2>/dev/null || true
+# Remove all references to missing stub deps from Android.bp files.
+for dep in libsfntly libjsoncpp libdng_sdk libchrome VtsHalHidlTargetTestBase adb_py libxml2 libharfbuzz_ng libminikin ndk_libgnustl_static libandroid_runtime libRScpp; do
+  grep -rl "$dep" --include='Android.bp' . 2>/dev/null | while read f; do
+    sed -i "/$dep/d" "$f" 2>/dev/null || true
+  done
+done
 # Disable skia_dm and skia_nanobench (need many missing deps).
 python3 - <<'PY2' 2>/dev/null || true
 import re
