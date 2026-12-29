@@ -184,12 +184,23 @@ jobs:
           open(p,'w').write(''.join(lines))
           PY
 
-          # init: disable SELinux context check for services (SELinux disabled in kernel).
+          # init: skip SELinux context computation for services (SELinux disabled).
           python3 - <<'PY'
           p='system/core/init/service.cpp'
           s=open(p).read()
-          s=s.replace('is_selinux_enabled() > 0', 'false /* selinux disabled */', 1)
-          s=s.replace('is_selinux_enabled()>0', 'false /* selinux disabled */', 1)
+          old='''    } else {
+        LOG(INFO) << "computing context for service '" << name_ << "'";
+        scon = ComputeContextFromExecutable(name_, args_[0]);
+        if (scon == "") {
+            return false;
+        }
+    }'''
+          new='''    } else {
+        // SELinux disabled: skip context computation, use empty context.
+        scon = "";
+    }'''
+          assert old in s, 'context pattern not found'
+          s=s.replace(old, new, 1)
           open(p,'w').write(s)
           print('service.cpp patched, size:', len(s))
           PY
