@@ -926,7 +926,11 @@ public class SignApk {
     }
 }
 JAVA
-cd /tmp && javac SignApk.java && jar cfe /tmp/signapk.jar SignApk SignApk.class && mkdir -p /workspace/chats/d25cc8ffffb7418051c242a0/aosp/out/host/linux-x86/framework && cp /tmp/signapk.jar /workspace/chats/d25cc8ffffb7418051c242a0/aosp/out/host/linux-x86/framework/signapk.jar
+AOSPBUILD="$(pwd)"
+cd /tmp && javac SignApk.java && jar cfe /tmp/signapk.jar SignApk SignApk.class
+cd "$AOSPBUILD"
+mkdir -p out/host/linux-x86/framework
+cp /tmp/signapk.jar out/host/linux-x86/framework/signapk.jar
 cd -
 mmm tools/apksig -j2 HOST_2ND_ARCH= >> "$LOG" 2>&1 || true
 if [ "$PART" = "frameworks/base" ]; then echo "Skipping core/res build" >> "$LOG"; fi
