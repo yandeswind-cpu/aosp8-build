@@ -1005,7 +1005,12 @@ JAVAEOF
   javac -d /tmp /tmp/com/android/signapk/SignApk.java 2>/dev/null && cd /tmp && jar cfe signapk.jar com.android.signapk.SignApk com/android/signapk/SignApk.class && cp /tmp/signapk.jar $_ORIGDIR/out/host/linux-x86/framework/signapk.jar 2>/dev/null || true
   cd $_ORIGDIR
   # Create stub jars (framework needs them).
-  for jar in bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos android.hardware.health-V1.0-java-constants android.hardware.thermal-V1.0-java-constants; do
+  # Create stubs for all HAL java-constants referenced by framework.
+  JARS="bouncycastle conscrypt okhttp core-oj core-libart libphonenumber-platform framework-protos android.hardware.health-V1.0-java-constants android.hardware.thermal-V1.0-java-constants android.hardware.tv.input-V1.0-java-constants"
+  # Also discover any other *-java-constants referenced in frameworks/base.
+  EXTRA=$(grep -rhoE '[a-zA-Z0-9._-]+-java-constants' frameworks/base 2>/dev/null | sort -u | tr '\n' ' ')
+  JARS="$JARS $EXTRA"
+  for jar in $JARS; do
     mkdir -p out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates
     echo "stub" > out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar
     touch out/target/common/obj/JAVA_LIBRARIES/${jar}_intermediates/classes.jar.toc
