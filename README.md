@@ -11,6 +11,12 @@ Android 8.1 (Oreo) source parts downloaded shallowly, plus a GitHub Actions work
 
 build, bionic, system/core, frameworks/base, frameworks/native, libcore, art, dalvik.
 
+## How to run
+
+See [RUN.md](RUN.md) for step-by-step instructions in Russian: how to run the image from the
+`aosp8-parts` release in QEMU on Windows and on a phone (Termux), and what to do about
+VMware/VirtualBox.
+
 ## Limits
 
 - Free GitHub runner: ~7 GB RAM, ~84 GB disk, 6 h job limit.
